@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2026-10-05-181">
+<meta name="app-version" content="2026-10-05-182">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -660,7 +660,12 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
 .sf .fin-card .sp{width:92px;height:40px;flex:none}
 .sf .fin-card .sp svg{width:100%;height:100%;display:block;overflow:visible}
 .sf .fin-card .cap{font-size:8.5px;color:var(--g6);text-align:right;margin-top:2px}
-.sf .fin-card.i .kpi-val, .sf .fin-card.i .sp{color:#3B5B94}
+.sf .fin-card.i{background:linear-gradient(135deg,#0B1628,#1B3A6B);border:0;color:#fff}
+.sf .fin-card.i .kpi-label{color:rgba(255,255,255,.7)}
+.sf .fin-card.i .kpi-val, .sf .fin-card.i .sp{color:var(--teal)}
+.sf .fin-card.i .fin-sub{color:rgba(255,255,255,.85)}
+.sf .fin-card.i .fin-sub b{color:#fff}
+.sf .fin-card.i .cap{color:rgba(255,255,255,.6)}
 .sf .fin-card.g .kpi-val{color:#B8481F}
 .sf .fin-card.g .sp{color:#E0703F}
 .sf .fin-card.g .fin-sub b{color:#B8481F}
@@ -885,13 +890,15 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
 /* cara a cara con todas las doctoras */
 .sf .sb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(176px,1fr));gap:10px;margin-bottom:18px}
 .sf .sb-chip{border:1.5px solid var(--g2);border-radius:11px;padding:10px 12px;background:#fff;min-width:0}
-.sf .sb-chip.top{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-soft)}
+.sf .sb-chip.top{border-color:transparent;background:linear-gradient(135deg,#0B1628,#1B3A6B);box-shadow:0 8px 20px -8px rgba(11,22,40,.5)}
 .sf .sb-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .sf .sb-av{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 10px var(--font-d);color:#fff;flex:none}
 .sf .sb-n{font-weight:700;font-size:12px;color:var(--gray-800);line-height:1.15;min-width:0;flex:1}
+.sf .sb-chip.top .sb-n, .sf .sb-chip.top .doc-total-label{color:#fff}
 .sf .sb-rk{font:800 9.5px var(--font-d);background:var(--g1);color:var(--g6);border-radius:999px;padding:2px 7px;flex:none}
-.sf .sb-chip.top .sb-rk{background:var(--teal);color:#fff}
+.sf .sb-chip.top .sb-rk{background:#f6c445;color:#5a3d00}
 .sf .sb-t{font:800 17px var(--font-d);font-variant-numeric:tabular-nums}
+.sf .sb-chip.top .sb-t{color:var(--teal)!important}
 .sf .mh{margin-bottom:12px}
 .sf .mh-row{display:grid;grid-template-columns:128px 1fr var(--vw,142px);gap:10px;align-items:center;padding:3px 0}
 .sf .mh-n{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--gray-800);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -935,7 +942,12 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
 .sf .med-t{font-size:11px;font-weight:800;color:var(--g6);text-transform:uppercase;letter-spacing:.4px}
 .sf .med-ch{display:flex;gap:8px;flex-wrap:wrap}
 .sf .med-c{display:flex;align-items:center;gap:6px;border:1.5px solid var(--g2);border-radius:999px;padding:5px 12px 5px 8px;font-size:11.5px;background:#fff}
-.sf .med-c.m0{border-color:var(--teal);background:var(--teal-soft)}
+.sf .med-m{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;border-radius:50%;background:var(--g1);font-size:10.5px;flex:none}
+.sf .med-c.m0{border-color:transparent;background:linear-gradient(135deg,#0B1628,#1B3A6B);box-shadow:0 4px 12px -4px rgba(11,22,40,.5)}
+.sf .med-c.m0 .med-m{background:#f6c445}
+.sf .med-c.m1 .med-m{background:#cfd6e2}
+.sf .med-c.m2 .med-m{background:#e0a672}
+.sf .med-c.m0 .med-n, .sf .med-c.m0 b{color:#fff}
 .sf .med-c b{font-variant-numeric:tabular-nums;color:var(--gray-800)}
 .sf .med-n{font-weight:600;color:var(--gray-800)}
 /* líderes */
@@ -2157,7 +2169,7 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
 // Se cambia cada vez que se sube una versión nueva del archivo — es lo que
 // permite detectar cuándo hay una actualización disponible (ver más abajo,
 // revisarVersionNueva).
-const APP_VERSION = '2026-10-05-181';
+const APP_VERSION = '2026-10-05-182';
 // La etiqueta de versión va sin fondo: blanca mientras se ve el login (azul) y gris sobre el fondo claro de la app.
 function ajustarColorVersion(){
   const vf = document.getElementById('version-footer'), lg = document.getElementById('login-screen');
@@ -10497,15 +10509,22 @@ function datosFlashReportProductividad(doctora, per){
     .map(c=>({ ...c, _reparto: montoLiquidacionCita(c).monto }));
   const repartoTotal = cubiertas.reduce((s,c)=>s+c._reparto,0);
 
+  const propiasOrdenadas = propias.slice().sort((a,b)=> a.fecha<b.fecha?-1:a.fecha>b.fecha?1:0);
+
   return { doctora, per, ingreso, consultas:propias.length, pacUnicos, ticket, comp,
     topServicios, topMedios, facturasPend, cuentasCobrar, cortesias, cubiertas, repartoTotal,
+    propias: propiasOrdenadas,
     generado: new Date() };
 }
 
 function htmlFlashReportProductividad(d){
   const money = n => '$'+Math.round(n).toLocaleString('es-MX');
   const gen = `${String(d.generado.getDate()).padStart(2,'0')}/${String(d.generado.getMonth()+1).padStart(2,'0')}/${d.generado.getFullYear()} · ${String(d.generado.getHours()).padStart(2,'0')}:${String(d.generado.getMinutes()).padStart(2,'0')}`;
-  const totalPaginas = d.cubiertas.length ? 2 : 1;
+
+  const ROWS_PER_PAGE = 26;
+  const detalleChunks = [];
+  for(let i=0;i<d.propias.length;i+=ROWS_PER_PAGE) detalleChunks.push(d.propias.slice(i,i+ROWS_PER_PAGE));
+  const totalPaginas = 1 + detalleChunks.length + (d.cubiertas.length ? 1 : 0);
 
   let compHtml;
   if(d.comp && d.comp.total>0){
@@ -10588,7 +10607,8 @@ function htmlFlashReportProductividad(d){
     #frep-root .blk .rw.z{background:#FAFBFD;}
     #frep-root .blk .rw .n{color:#8794A8;font-size:11px;text-align:right;}
     #frep-root .blk .rw .pc{font-weight:700;font-size:12px;}
-    #frep-root .blk .rw .mut{color:#5B6B84;font-size:11.5px;}
+    #frep-root .blk .rw .mut{color:#5B6B84;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    #frep-root .blk .rw .sv{font-size:11px;color:#0B1628;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
     #frep-root .blk .rw .mo{text-align:right;font-weight:800;font-size:13px;}
     #frep-root .tot{display:flex;justify-content:space-between;align-items:center;background:#0B1628;color:#fff;border-radius:10px;padding:11px 16px;margin-top:10px;font-size:12px;}
     #frep-root .tot b{font-size:18px;font-weight:800;}
@@ -10616,12 +10636,38 @@ function htmlFlashReportProductividad(d){
         <div class="a ${d.cuentasCobrar.length?'r':'o'}"><b>${d.cuentasCobrar.length}</b><span>cuenta${d.cuentasCobrar.length===1?'':'s'} por cobrar<br>${money(cuentasCobrarMonto)}</span></div>
         <div class="a ${d.cortesias.length?'w':'o'}"><b>${d.cortesias.length}</b><span>cortesía${d.cortesias.length===1?'':'s'}<br>consultas sin cobro</span></div>
       </div>
-      <div class="note">Este reporte cuenta <b>tus propios pacientes</b> (igual criterio que tu pestaña Cierre). ${d.cubiertas.length ? 'Si cubriste consultas de otra doctora en este periodo, eso se muestra en la página 2 — no se incluye en estos totales ni en tu Cierre, pero sí aparece en tu Histórico.' : 'No cubriste pacientes de otras doctoras en este periodo — tu Histórico y este reporte deben coincidir.'}</div>
+      <div class="note">Este reporte cuenta <b>tus propios pacientes</b> (igual criterio que tu pestaña Cierre) — el detalle consulta por consulta está en las páginas siguientes. ${d.cubiertas.length ? 'Si cubriste consultas de otra doctora en este periodo, eso se muestra aparte en la última página — no se incluye en estos totales ni en tu Cierre, pero sí aparece en tu Histórico.' : 'No cubriste pacientes de otras doctoras en este periodo — tu Histórico y este reporte deben coincidir.'}</div>
     </div>
     <div class="ft"><span>Agenda Canopy Pediatrics · Mediconsulting S.C. · uso interno</span><span>Página 1 de ${totalPaginas}</span></div>
   </div>`;
 
-  const pag2 = d.cubiertas.length ? `<div class="frep-page">
+  const paginasDetalle = detalleChunks.map((chunk, idx) => {
+    const filas = chunk.map((c,i)=>{
+      const globalIdx = idx*ROWS_PER_PAGE + i + 1;
+      const servicioTxt = c.servicio || '—';
+      const medio = [c.medioPago, (Number(c.montoPagado2||0)>0 ? c.medioPago2 : null)].filter(Boolean).join(' + ') || '—';
+      const pend = c.requiereFactura && !c.facturada;
+      const monto = montoTotalPagado(c);
+      return `<div class="rw${i%2===1?' z':''}"><span class="n">${globalIdx}</span><span class="pc">${esc(c.paciente)}${pend?' <b style="font-size:8.5px;font-weight:800;background:#FDF1DC;color:#7A4D00;border:1px dashed #F0C36D;border-radius:7px;padding:1px 5px;margin-left:4px;white-space:nowrap;">🧾 factura</b>':''}</span><span class="sv">${esc(servicioTxt)}</span><span class="mut">${esc(medio)}</span><b class="mo">${money(monto)}</b></div>`;
+    }).join('');
+    const esUltima = idx === detalleChunks.length-1;
+    return `<div class="frep-page">
+    <div class="hd">
+      <div><div class="br">Flash report de productividad · ${esc(d.doctora)}</div><h1 class="d" style="font-size:19px;">Detalle de <b>consultas</b>${detalleChunks.length>1?' ('+(idx+1)+'/'+detalleChunks.length+')':''}</h1></div>
+      <div class="dt"><strong class="d">${esc(d.per.texto)}</strong></div>
+    </div>
+    <div class="wrap">
+      <div class="blk">
+        <div class="cols"><span></span><span>Paciente</span><span>Servicio(s)</span><span>Medio de pago</span><span class="r">Monto</span></div>
+        ${filas}
+      </div>
+      ${esUltima ? `<div class="tot"><span>Total de tus consultas del periodo · ${d.propias.length} consulta${d.propias.length===1?'':'s'}</span><b>${money(d.ingreso)}</b></div>` : ''}
+    </div>
+    <div class="ft"><span>Agenda Canopy Pediatrics · Mediconsulting S.C. · uso interno</span><span>Página ${2+idx} de ${totalPaginas}</span></div>
+  </div>`;
+  }).join('');
+
+  const pagCubiertas = d.cubiertas.length ? `<div class="frep-page">
     <div class="hd amber">
       <div><div class="br">Flash report de productividad · ${esc(d.doctora)}</div><h1 class="d" style="font-size:19px;">Pacientes de otras doctoras que <b>cubriste</b></h1></div>
       <div class="dt"><strong class="d">${esc(d.per.texto)}</strong></div>
@@ -10634,10 +10680,10 @@ function htmlFlashReportProductividad(d){
       </div>
       <div class="tot"><span>Total de tu reparto por cobertura · ${d.cubiertas.length} consulta${d.cubiertas.length===1?'':'s'}</span><b>${money(d.repartoTotal)}</b></div>
     </div>
-    <div class="ft"><span>Agenda Canopy Pediatrics · Mediconsulting S.C. · uso interno</span><span>Página 2 de 2</span></div>
+    <div class="ft"><span>Agenda Canopy Pediatrics · Mediconsulting S.C. · uso interno</span><span>Página ${totalPaginas} de ${totalPaginas}</span></div>
   </div>` : '';
 
-  return estilos + `<div id="frep-root">${pag1}${pag2}</div>`;
+  return estilos + `<div id="frep-root">${pag1}${paginasDetalle}${pagCubiertas}</div>`;
 }
 
 const PAGO_ICON_FR = { 'Efectivo':'💵', 'Tarjeta':'💳', 'Transferencia':'🏦' };
