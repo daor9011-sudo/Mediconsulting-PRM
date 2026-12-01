@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2026-10-05-180">
+<meta name="app-version" content="2026-10-05-181">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -2157,7 +2157,7 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
 // Se cambia cada vez que se sube una versión nueva del archivo — es lo que
 // permite detectar cuándo hay una actualización disponible (ver más abajo,
 // revisarVersionNueva).
-const APP_VERSION = '2026-10-05-180';
+const APP_VERSION = '2026-10-05-181';
 // La etiqueta de versión va sin fondo: blanca mientras se ve el login (azul) y gris sobre el fondo claro de la app.
 function ajustarColorVersion(){
   const vf = document.getElementById('version-footer'), lg = document.getElementById('login-screen');
@@ -9767,6 +9767,7 @@ function htmlDashboard(){
         ${adm ? `<div class="dash-f"><span class="dash-lbl">Dra./Dr.</span><select id="dash-doctor" onchange="GD.ddoc(this.value)"><option value="">Todas</option>${DOCTORAS.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select></div>` : ''}
         <div class="dash-f"><span class="dash-lbl">Tipo</span><select id="dash-tipo" onchange="GD.dtipo(this.value)"><option value="">Todos</option>${cats.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select></div>
       </div>
+      <button type="button" onclick="descargarFlashReportProductividad()" id="btn-flash-report-prod" style="margin-left:auto;background:#fff;color:var(--gray-800);border:1.5px solid #0E8F8F;padding:6px 14px;border-radius:7px;font-size:11px;font-weight:800;cursor:pointer;" title="${adm ? 'Elige una doctora en el filtro para generar su flash report' : 'Genera tu flash report de productividad'}">📄 Flash report de productividad</button>
     </div>
   </div>
   ${!adm ? `<div class="sf-aviso">👩‍⚕️ Este es tu Dashboard, ${esc(miNombre())}: tus ingresos contra tus gastos.</div>` : ''}
@@ -10441,6 +10442,227 @@ async function descargarFlashReportVacunas(){
   }
 }
 
+/* ============================================================
+   FLASH REPORT DE PRODUCTIVIDAD (por doctora) — PDF descargable
+   desde el Dashboard, con el mismo criterio que Cierre (sus propios
+   pacientes) y, aparte, el detalle de lo que cubrió de otras doctoras
+   (reparto) — para que quede claro por qué Histórico y Cierre no dan
+   el mismo número.
+   ============================================================ */
+function datosFlashReportProductividad(doctora, per){
+  const propias = activeCitas().filter(c=>c.doctora===doctora && c.pagado && !c.cancelada && enPer(c.fecha, per));
+  const ingreso = propias.reduce((s,c)=>s+montoTotalPagado(c),0);
+  const pacUnicos = new Set(propias.map(c=>c.paciente.toLowerCase().trim())).size;
+  const ticket = propias.length ? ingreso/propias.length : 0;
+
+  // Comparativo vs. el mes calendario anterior (mismo criterio que el flash de vacunas)
+  let comp = null;
+  try{
+    if(per.desde){
+      const [y,m] = per.desde.slice(0,7).split('-').map(Number);
+      const mAnt = m===1 ? 12 : m-1, yAnt = m===1 ? y-1 : y;
+      const perAnt = { desde: yAnt+'-'+pad(mAnt)+'-01', hasta: yAnt+'-'+pad(mAnt)+'-'+pad(diasDelMes(yAnt,mAnt-1)) };
+      const ant = activeCitas().filter(c=>c.doctora===doctora && c.pagado && !c.cancelada && enPer(c.fecha, perAnt));
+      comp = { total: ant.reduce((s,c)=>s+montoTotalPagado(c),0), etiqueta: MESES[mAnt-1]+' '+yAnt };
+    }
+  }catch(e){ console.warn('[CANOPY] Flash report productividad: sin comparativo', e); }
+
+  // Servicios más frecuentes (por línea; usa el desglose de precio cuando existe)
+  const servicios = {};
+  propias.forEach(c=>{
+    const nombres = c.servicio ? c.servicio.split(' + ').map(x=>x.trim()).filter(Boolean) : [];
+    const desg = (c.precioDesglose && Object.keys(c.precioDesglose).length) ? c.precioDesglose : null;
+    nombres.forEach(n=>{
+      const monto = desg ? (Number(desg[n])||0) : (nombres.length===1 ? montoTotalPagado(c) : 0);
+      const s = servicios[n] || (servicios[n] = { n:0, monto:0 });
+      s.n++; s.monto += monto;
+    });
+  });
+  const topServicios = Object.entries(servicios).map(([nombre,v])=>({nombre,...v})).sort((a,b)=>b.monto-a.monto).slice(0,8);
+
+  // Medios de pago
+  const medios = {};
+  const addMedio = (med,monto) => { if(!med || !(monto>0)) return; medios[med] = (medios[med]||0)+monto; };
+  propias.forEach(c=>{ addMedio(c.medioPago, Number(c.montoPagado||0)); addMedio(c.medioPago2, Number(c.montoPagado2||0)); });
+  const topMedios = Object.entries(medios).map(([nombre,monto])=>({nombre,monto})).sort((a,b)=>b.monto-a.monto);
+
+  const facturasPend = propias.filter(c=>c.requiereFactura && !c.facturada);
+  const cuentasCobrar = propias.filter(c=>Number(c.saldoPendiente||0)>0);
+  const cortesias = propias.filter(c=>c.cortesia);
+
+  // Pacientes de OTRAS doctoras que ella cubrió (prestadora) en el periodo — esto es
+  // justo lo que explica por qué Histórico (dueña + prestadora) no cuadra con este
+  // reporte ni con Cierre (solo dueña): aquí se muestra aparte, con su monto de reparto.
+  const cubiertas = activeCitas().filter(c=>c.prestador===doctora && c.doctora!==doctora && c.pagado && !c.cancelada && enPer(c.fecha, per))
+    .map(c=>({ ...c, _reparto: montoLiquidacionCita(c).monto }));
+  const repartoTotal = cubiertas.reduce((s,c)=>s+c._reparto,0);
+
+  return { doctora, per, ingreso, consultas:propias.length, pacUnicos, ticket, comp,
+    topServicios, topMedios, facturasPend, cuentasCobrar, cortesias, cubiertas, repartoTotal,
+    generado: new Date() };
+}
+
+function htmlFlashReportProductividad(d){
+  const money = n => '$'+Math.round(n).toLocaleString('es-MX');
+  const gen = `${String(d.generado.getDate()).padStart(2,'0')}/${String(d.generado.getMonth()+1).padStart(2,'0')}/${d.generado.getFullYear()} · ${String(d.generado.getHours()).padStart(2,'0')}:${String(d.generado.getMinutes()).padStart(2,'0')}`;
+
+  let compTxt = 'Sin mes anterior para comparar.';
+  if(d.comp && d.comp.total>0){
+    const dl = (d.ingreso - d.comp.total) / d.comp.total * 100;
+    compTxt = (dl<0 ? '▼ ' : '▲ ') + Math.abs(dl).toFixed(1) + '% vs. ' + esc(d.comp.etiqueta) + ' (' + money(d.comp.total) + ')';
+  } else if(d.comp){
+    compTxt = 'Sin ingreso en ' + esc(d.comp.etiqueta) + ' para comparar.';
+  }
+
+  const filasServicios = d.topServicios.map(s=>`<tr><td>${esc(s.nombre)}</td><td class="num">${s.n}</td><td class="num v">${money(s.monto)}</td></tr>`).join('')
+    || `<tr><td colspan="3" style="text-align:center;color:#8FA8BE;font-style:italic;">Sin servicios registrados en el periodo.</td></tr>`;
+
+  const filasMedios = d.topMedios.map(x=>`<tr><td>${PAGO_ICON_FR[x.nombre]||'💰'} ${esc(x.nombre)}</td><td class="num v">${money(x.monto)}</td><td class="num">${d.ingreso?Math.round(x.monto/d.ingreso*100):0}%</td></tr>`).join('')
+    || `<tr><td colspan="3" style="text-align:center;color:#8FA8BE;font-style:italic;">Sin cobros en el periodo.</td></tr>`;
+
+  const filasCubiertas = d.cubiertas.map(c=>`<tr><td>${esc(c.paciente)}</td><td>${esc(c.doctora)}</td><td>${fmtDDMMYYYY(c.fecha)}</td><td class="num v">${money(c._reparto)}</td></tr>`).join('');
+
+  const estilos = `<style>
+    #frep-root{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;color:#1F2937;background:#dfe6ee;}
+    #frep-root *{box-sizing:border-box;}
+    #frep-root .frep-page{width:794px;min-height:1123px;background:#fff;position:relative;padding:34px 40px 60px;}
+    #frep-root .frep-page+.frep-page{page-break-before:always;break-before:page;}
+    #frep-root tr,#frep-root .frep-card,#frep-root .frep-pend-card,#frep-root .frep-kpi-box{page-break-inside:avoid;break-inside:avoid;}
+    #frep-root .frep-hdr{display:flex;justify-content:space-between;border-bottom:3px solid #0E8F8F;padding-bottom:14px;margin-bottom:22px;}
+    #frep-root .frep-eyebrow{font-size:10px;font-weight:800;letter-spacing:1.2px;color:#8CA0B3;text-transform:uppercase;}
+    #frep-root .frep-title{font-size:23px;font-weight:900;color:#0B2340;margin-top:3px;}
+    #frep-root .frep-title b{color:#0E8F8F;}
+    #frep-root .frep-anexo-title{font-size:18px;font-weight:900;color:#0B2340;margin-top:2px;}
+    #frep-root .frep-right{text-align:right;}
+    #frep-root .frep-periodo{font-size:14px;font-weight:900;color:#0B2340;}
+    #frep-root .frep-fecha{font-size:10px;color:#8CA0B3;margin-top:2px;}
+    #frep-root h2.frep-sec{font-size:13px;font-weight:900;color:#0B2340;margin:0 0 10px;}
+    #frep-root .frep-cols2{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-bottom:22px;}
+    #frep-root .frep-card{border:1px solid #E2E8EF;border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;}
+    #frep-root .frep-card p{font-size:12px;line-height:1.55;margin:0 0 8px;}
+    #frep-root table.frep-ind{width:100%;border-collapse:collapse;font-size:11px;}
+    #frep-root table.frep-ind th{background:#0B2340;color:#fff;text-align:left;padding:8px 10px;font-size:9.5px;}
+    #frep-root table.frep-ind th:last-child,#frep-root table.frep-ind td:last-child{text-align:right;}
+    #frep-root table.frep-ind td{padding:9.5px 10px;border-bottom:1px solid #F3F6FA;}
+    #frep-root table.frep-ind td.v{font-weight:900;color:#0B2340;}
+    #frep-root table.frep-ind tr:nth-child(odd) td{background:#FAFBFD;}
+    #frep-root table.frep-ind tr:last-child td{border-bottom:none;}
+    #frep-root .frep-pend-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin:0 0 22px;}
+    #frep-root .frep-pend-card{border-radius:10px;padding:12px 14px;}
+    #frep-root .frep-pend-num{font-size:24px;font-weight:900;}
+    #frep-root .frep-pend-label{font-size:10.5px;font-weight:800;margin-top:2px;}
+    #frep-root .frep-pend-sub{font-size:9.5px;color:#5B6B7C;margin-top:4px;}
+    #frep-root .frep-amber{background:#FCF3E3;color:#D98A1E;} #frep-root .frep-red{background:#FDEEEA;color:#E0433A;} #frep-root .frep-green{background:#E7F9EE;color:#1E9E63;}
+    #frep-root table.frep-anexo{width:100%;border-collapse:collapse;font-size:10.5px;}
+    #frep-root table.frep-anexo th{background:#0B2340;color:#fff;text-align:left;padding:8px 9px;font-size:9px;}
+    #frep-root table.frep-anexo td{padding:8.5px 9px;border-bottom:1px solid #F3F6FA;color:#1F2937;}
+    #frep-root table.frep-anexo tr:nth-child(even) td{background:#FAFBFD;}
+    #frep-root table.frep-anexo tr:last-child td{border-bottom:none;}
+    #frep-root table.frep-anexo td.num,#frep-root table.frep-anexo th.num{text-align:right;}
+    #frep-root table.frep-anexo td.v{font-weight:900;color:#0B2340;}
+    #frep-root .frep-foot-total{background:#0B2340;color:#fff;border-radius:8px;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;margin-top:14px;}
+    #frep-root .frep-empty-state{text-align:center;color:#8CA0B3;font-size:12px;padding:40px 0;font-style:italic;}
+    #frep-root .frep-kpi-mini{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px;}
+    #frep-root .frep-kpi-box{background:#FAFBFD;border:1px solid #E2E8EF;border-radius:9px;padding:10px 12px;}
+    #frep-root .frep-kpi-box .l{font-size:8.5px;font-weight:800;color:#8CA0B3;letter-spacing:.4px;}
+    #frep-root .frep-kpi-box .v{font-size:16px;font-weight:900;color:#0B2340;margin-top:2px;}
+    #frep-root .frep-comp{font-size:11px;color:#5B6B7C;margin:0 0 20px;}
+    #frep-root .frep-comp b{color:#0B2340;}
+    #frep-root .frep-note{background:#EAF7F7;border:1px solid #BFE9E9;border-radius:10px;padding:12px 14px;font-size:11px;color:#0B6B6B;line-height:1.55;margin:0 0 14px;}
+    #frep-root .frep-pfoot{position:absolute;bottom:18px;left:40px;right:40px;display:flex;justify-content:space-between;font-size:8.5px;color:#8CA0B3;border-top:1px solid #E2E8EF;padding-top:8px;}
+  </style>`;
+
+  const pag1 = `<div class="frep-page">
+    <div class="frep-hdr">
+      <div><div class="frep-eyebrow">Agenda Canopy Pediatrics · Mediconsulting S.C.</div><div class="frep-title">Flash report de <b>productividad</b></div></div>
+      <div class="frep-right"><div class="frep-periodo">${esc(d.doctora)}</div><div class="frep-fecha">${esc(d.per.texto)} · generado ${gen}</div></div>
+    </div>
+    <div class="frep-kpi-mini">
+      <div class="frep-kpi-box"><div class="l">INGRESO TOTAL</div><div class="v">${money(d.ingreso)}</div></div>
+      <div class="frep-kpi-box"><div class="l">CONSULTAS</div><div class="v">${d.consultas}</div></div>
+      <div class="frep-kpi-box"><div class="l">PACIENTES ÚNICOS</div><div class="v">${d.pacUnicos}</div></div>
+      <div class="frep-kpi-box"><div class="l">TICKET PROMEDIO</div><div class="v">${money(d.ticket)}</div></div>
+    </div>
+    <div class="frep-comp">${compTxt}</div>
+    <div class="frep-note">Este reporte cuenta <b>tus propios pacientes</b> (igual criterio que tu pestaña Cierre). Si en este periodo cubriste consultas de otra doctora, eso se muestra aparte más abajo — no se incluye en estos totales ni en tu Cierre, pero sí aparece en tu Histórico.</div>
+    <div class="frep-cols2">
+      <div class="frep-card"><h2 class="frep-sec">Servicios más frecuentes</h2>
+        <table class="frep-ind"><tr><th>Servicio</th><th>Veces</th><th>Ingreso</th></tr>${filasServicios}</table>
+      </div>
+      <div class="frep-card"><h2 class="frep-sec">Cobrado por medio de pago</h2>
+        <table class="frep-ind"><tr><th>Medio</th><th>Monto</th><th>%</th></tr>${filasMedios}</table>
+      </div>
+    </div>
+    <h2 class="frep-sec">Pendientes para cerrar bien</h2>
+    <div class="frep-pend-row">
+      <div class="frep-pend-card ${d.facturasPend.length?'frep-amber':'frep-green'}"><div class="frep-pend-num">${d.facturasPend.length}</div><div class="frep-pend-label">Facturas pendientes</div><div class="frep-pend-sub">${money(d.facturasPend.reduce((s,c)=>s+montoTotalPagado(c),0))}</div></div>
+      <div class="frep-pend-card ${d.cuentasCobrar.length?'frep-red':'frep-green'}"><div class="frep-pend-num">${d.cuentasCobrar.length}</div><div class="frep-pend-label">Cuentas por cobrar</div><div class="frep-pend-sub">${money(d.cuentasCobrar.reduce((s,c)=>s+Number(c.saldoPendiente||0),0))}</div></div>
+      <div class="frep-pend-card frep-green"><div class="frep-pend-num">${d.cortesias.length}</div><div class="frep-pend-label">Cortesías</div><div class="frep-pend-sub">consultas sin cobro</div></div>
+    </div>
+    ${!d.cubiertas.length ? `<div class="frep-note" style="margin-top:4px;">No cubriste pacientes de otras doctoras en este periodo — tu Histórico y este reporte deben coincidir.</div>` : ''}
+    <div class="frep-pfoot"><span>Agenda Canopy Pediatrics · Mediconsulting S.C. · uso interno</span><span>Cálculo de apoyo — cifras al momento de generar el reporte</span></div>
+  </div>`;
+
+  const pag2 = d.cubiertas.length ? `<div class="frep-page">
+    <div class="frep-hdr" style="border-bottom:3px solid #D98A1E;">
+      <div><div class="frep-eyebrow">Flash report de productividad · ${esc(d.doctora)}</div><div class="frep-anexo-title">Pacientes de otras doctoras que cubriste (reparto)</div></div>
+      <div class="frep-right"><div class="frep-periodo">${esc(d.per.texto)}</div></div>
+    </div>
+    <p style="font-size:11.5px;color:#5B6B7C;line-height:1.6;margin:0 0 14px;">Estas consultas pertenecen a otra doctora (ella las cuenta en su propio Cierre), pero como tú las atendiste, te corresponde tu parte de reparto. Esto es justo lo que tu Histórico suma y este reporte (y tu Cierre) no — por eso los números no coinciden.</p>
+    <table class="frep-anexo"><tr><th>Paciente</th><th>Doctora dueña</th><th>Fecha</th><th class="num">Tu reparto</th></tr>${filasCubiertas}</table>
+    <div class="frep-foot-total"><span>Total de tu reparto por cobertura · ${d.cubiertas.length} consulta${d.cubiertas.length===1?'':'s'}</span><span>${money(d.repartoTotal)}</span></div>
+    <div class="frep-pfoot"><span>Agenda Canopy Pediatrics · Mediconsulting S.C. · uso interno</span><span>Hoja 2 de 2</span></div>
+  </div>` : '';
+
+  return estilos + `<div id="frep-root">${pag1}${pag2}</div>`;
+}
+
+const PAGO_ICON_FR = { 'Efectivo':'💵', 'Tarjeta':'💳', 'Transferencia':'🏦' };
+
+async function descargarFlashReportProductividad(){
+  const doctora = docScope();
+  if(!doctora){ toast('Selecciona una doctora en el filtro para generar su flash report.'); return; }
+  const btn = document.getElementById('btn-flash-report-prod');
+  const textoOriginal = btn ? btn.textContent : '';
+  if(btn){ btn.disabled = true; btn.textContent = '⏳ Generando...'; }
+  let ifr = null;
+  try{
+    const per = dashPeriodo();
+    const d = datosFlashReportProductividad(doctora, per);
+    const slug = doctora.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
+    const nombreArchivo = `Flash-report-productividad-${slug}-${hoyISO()}.pdf`;
+    const htmlCompleto = `<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body style="margin:0;">${htmlFlashReportProductividad(d)}</body></html>`;
+
+    await Promise.all([
+      frepCargarScriptUnaVez('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'),
+      frepCargarScriptUnaVez('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')
+    ]);
+
+    ifr = await frepMontarIframe(htmlCompleto);
+    const doc = ifr.contentDocument;
+    const hojas = [...doc.querySelectorAll('.frep-page')];
+    if(!hojas.length) throw new Error('No se generó contenido para el PDF.');
+
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ unit:'mm', format:'a4', orientation:'portrait', compress:true });
+    const PW = 210, PH = 297;
+    for(let i=0; i<hojas.length; i++){
+      const canvas = await window.html2canvas(hojas[i], { scale:2, backgroundColor:'#ffffff', width:794, windowWidth:794, useCORS:true, logging:false });
+      if(i>0) pdf.addPage('a4', 'portrait');
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, PW, PH, undefined, 'FAST');
+    }
+    pdf.setProperties({ title:'Flash report de productividad · '+doctora, subject:'Flash report de productividad · Agenda Canopy Pediatrics' });
+    pdf.save(nombreArchivo);
+    toast('✓ Flash report descargado');
+  }catch(err){
+    console.error('Error generando flash report de productividad:', err);
+    toast('⚠ No se pudo generar el flash report: '+(err && err.message ? err.message : err));
+  }finally{
+    if(ifr) ifr.remove();
+    if(btn){ btn.disabled = false; btn.textContent = textoOriginal || '📄 Flash report de productividad'; }
+  }
+}
+
 function renderVacunasProductividad(per, sc){
   if(!$id('dash-vacunas')) return;
   const d = vacunasData(per, sc);
@@ -10563,6 +10785,8 @@ setInterval(async () => {
 // desde el HTML global — por eso, igual que GD, hay que exponerlo en window
 // (si no, quedaría atrapado dentro de este IIFE y el botón no lo encontraría).
 window.descargarFlashReportVacunas = descargarFlashReportVacunas;
+// Mismo caso para el botón de Dashboard — onclick="descargarFlashReportProductividad()".
+window.descargarFlashReportProductividad = descargarFlashReportProductividad;
 
 window.GD = {
   aplicarPermisos, abrirGastos, abrirDashboard,
