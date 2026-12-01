@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2026-10-05-184">
+<meta name="app-version" content="2026-10-05-185">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -2169,7 +2169,7 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
 // Se cambia cada vez que se sube una versión nueva del archivo — es lo que
 // permite detectar cuándo hay una actualización disponible (ver más abajo,
 // revisarVersionNueva).
-const APP_VERSION = '2026-10-05-184';
+const APP_VERSION = '2026-10-05-185';
 // La etiqueta de versión va sin fondo: blanca mientras se ve el login (azul) y gris sobre el fondo claro de la app.
 function ajustarColorVersion(){
   const vf = document.getElementById('version-footer'), lg = document.getElementById('login-screen');
@@ -10440,7 +10440,7 @@ async function descargarFlashReportVacunas(){
     for(let i=0; i<hojas.length; i++){
       const canvas = await window.html2canvas(hojas[i], { scale:2, backgroundColor:'#ffffff', width:794, windowWidth:794, useCORS:true, logging:false });
       if(i>0) pdf.addPage('a4', 'portrait');
-      pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, PW, PH, undefined, 'FAST');
+      pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, PW, PH, undefined, 'FAST');
     }
     pdf.setProperties({ title:'Flash report de vacunas', subject:'Flash report de vacunas · Agenda Canopy Pediatrics' });
     pdf.save(nombreArchivo);
@@ -10719,7 +10719,7 @@ async function descargarFlashReportProductividad(){
     for(let i=0; i<hojas.length; i++){
       const canvas = await window.html2canvas(hojas[i], { scale:2, backgroundColor:'#ffffff', width:794, windowWidth:794, useCORS:true, logging:false });
       if(i>0) pdf.addPage('a4', 'portrait');
-      pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, PW, PH, undefined, 'FAST');
+      pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, PW, PH, undefined, 'FAST');
     }
     pdf.setProperties({ title:'Flash report de productividad · '+doctora, subject:'Flash report de productividad · Agenda Canopy Pediatrics' });
     pdf.save(nombreArchivo);
@@ -10942,7 +10942,7 @@ async function nomHtmlAPdf(html, filename, title){
     for(let i=0;i<hojas.length;i++){
       const canvas = await window.html2canvas(hojas[i], { scale:2, backgroundColor:'#ffffff', width:794, windowWidth:794, useCORS:true, logging:false });
       if(i>0) pdf.addPage('a4','portrait');
-      pdf.addImage(canvas.toDataURL('image/jpeg',0.95), 'JPEG', 0, 0, PW, PH, undefined, 'FAST');
+      pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, PW, PH, undefined, 'FAST');
     }
     pdf.setProperties({ title: title||'Documento', subject: title||'' });
     pdf.save(filename);
