@@ -10505,113 +10505,136 @@ function datosFlashReportProductividad(doctora, per){
 function htmlFlashReportProductividad(d){
   const money = n => '$'+Math.round(n).toLocaleString('es-MX');
   const gen = `${String(d.generado.getDate()).padStart(2,'0')}/${String(d.generado.getMonth()+1).padStart(2,'0')}/${d.generado.getFullYear()} · ${String(d.generado.getHours()).padStart(2,'0')}:${String(d.generado.getMinutes()).padStart(2,'0')}`;
+  const totalPaginas = d.cubiertas.length ? 2 : 1;
 
-  let compTxt = 'Sin mes anterior para comparar.';
+  let compHtml;
   if(d.comp && d.comp.total>0){
     const dl = (d.ingreso - d.comp.total) / d.comp.total * 100;
-    compTxt = (dl<0 ? '▼ ' : '▲ ') + Math.abs(dl).toFixed(1) + '% vs. ' + esc(d.comp.etiqueta) + ' (' + money(d.comp.total) + ')';
+    compHtml = `<span class="up${dl<0?' dn':''}">${dl<0?'▼':'▲'} ${Math.abs(dl).toFixed(1)}%</span> vs. ${esc(d.comp.etiqueta)} (${money(d.comp.total)})`;
   } else if(d.comp){
-    compTxt = 'Sin ingreso en ' + esc(d.comp.etiqueta) + ' para comparar.';
+    compHtml = 'Sin ingreso en ' + esc(d.comp.etiqueta) + ' para comparar.';
+  } else {
+    compHtml = 'Sin periodo anterior para comparar.';
   }
 
-  const filasServicios = d.topServicios.map(s=>`<tr><td>${esc(s.nombre)}</td><td class="num">${s.n}</td><td class="num v">${money(s.monto)}</td></tr>`).join('')
-    || `<tr><td colspan="3" style="text-align:center;color:#8FA8BE;font-style:italic;">Sin servicios registrados en el periodo.</td></tr>`;
+  const maxServ = Math.max(1, ...d.topServicios.map(s=>s.monto));
+  const xrow = d.topServicios.map(s=>`<div class="xr"><span class="xn">${esc(s.nombre)}</span><span class="xk">×${s.n}</span><div class="xb"><i style="width:${(s.monto/maxServ*100).toFixed(1)}%"></i></div><b>${money(s.monto)}</b></div>`).join('')
+    || `<div class="vacio">Sin servicios registrados en el periodo.</div>`;
 
-  const filasMedios = d.topMedios.map(x=>`<tr><td>${PAGO_ICON_FR[x.nombre]||'💰'} ${esc(x.nombre)}</td><td class="num v">${money(x.monto)}</td><td class="num">${d.ingreso?Math.round(x.monto/d.ingreso*100):0}%</td></tr>`).join('')
-    || `<tr><td colspan="3" style="text-align:center;color:#8FA8BE;font-style:italic;">Sin cobros en el periodo.</td></tr>`;
+  const maxMed = Math.max(1, ...d.topMedios.map(x=>x.monto));
+  const mrow = d.topMedios.map(x=>`<div class="mr"><span class="mn">${PAGO_ICON_FR[x.nombre]||'💰'} ${esc(x.nombre)}</span><div class="mb"><i style="width:${(x.monto/maxMed*100).toFixed(1)}%"></i></div><b>${money(x.monto)}</b><span class="mp">${d.ingreso?Math.round(x.monto/d.ingreso*100):0}%</span></div>`).join('')
+    || `<div class="vacio">Sin cobros en el periodo.</div>`;
 
-  const filasCubiertas = d.cubiertas.map(c=>`<tr><td>${esc(c.paciente)}</td><td>${esc(c.doctora)}</td><td>${fmtDDMMYYYY(c.fecha)}</td><td class="num v">${money(c._reparto)}</td></tr>`).join('');
+  const facturasPendMonto = d.facturasPend.reduce((s,c)=>s+montoTotalPagado(c),0);
+  const cuentasCobrarMonto = d.cuentasCobrar.reduce((s,c)=>s+Number(c.saldoPendiente||0),0);
+
+  const filasCubiertas = d.cubiertas.map((c,i)=>`<div class="rw${i%2===1?' z':''}"><span class="n">${i+1}</span><span class="pc">${esc(c.paciente)}</span><span class="mut">${esc(c.doctora)}</span><span class="mut">${fmtDDMMYYYY(c.fecha)}</span><b class="mo">${money(c._reparto)}</b></div>`).join('');
 
   const estilos = `<style>
-    #frep-root{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;color:#1F2937;background:#dfe6ee;}
+    #frep-root{font-family:'Instrument Sans','Segoe UI',system-ui,-apple-system,sans-serif;color:#0B1628;background:#dfe6ee;}
     #frep-root *{box-sizing:border-box;}
-    #frep-root .frep-page{width:794px;min-height:1123px;background:#fff;position:relative;padding:34px 40px 60px;}
+    #frep-root .d{font-family:'Bricolage Grotesque','Segoe UI',system-ui,-apple-system,sans-serif;}
+    #frep-root .frep-page{width:794px;min-height:1123px;background:#fff;display:flex;flex-direction:column;position:relative;}
     #frep-root .frep-page+.frep-page{page-break-before:always;break-before:page;}
-    #frep-root tr,#frep-root .frep-card,#frep-root .frep-pend-card,#frep-root .frep-kpi-box{page-break-inside:avoid;break-inside:avoid;}
-    #frep-root .frep-hdr{display:flex;justify-content:space-between;border-bottom:3px solid #0E8F8F;padding-bottom:14px;margin-bottom:22px;}
-    #frep-root .frep-eyebrow{font-size:10px;font-weight:800;letter-spacing:1.2px;color:#8CA0B3;text-transform:uppercase;}
-    #frep-root .frep-title{font-size:23px;font-weight:900;color:#0B2340;margin-top:3px;}
-    #frep-root .frep-title b{color:#0E8F8F;}
-    #frep-root .frep-anexo-title{font-size:18px;font-weight:900;color:#0B2340;margin-top:2px;}
-    #frep-root .frep-right{text-align:right;}
-    #frep-root .frep-periodo{font-size:14px;font-weight:900;color:#0B2340;}
-    #frep-root .frep-fecha{font-size:10px;color:#8CA0B3;margin-top:2px;}
-    #frep-root h2.frep-sec{font-size:13px;font-weight:900;color:#0B2340;margin:0 0 10px;}
-    #frep-root .frep-cols2{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-bottom:22px;}
-    #frep-root .frep-card{border:1px solid #E2E8EF;border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;}
-    #frep-root .frep-card p{font-size:12px;line-height:1.55;margin:0 0 8px;}
-    #frep-root table.frep-ind{width:100%;border-collapse:collapse;font-size:11px;}
-    #frep-root table.frep-ind th{background:#0B2340;color:#fff;text-align:left;padding:8px 10px;font-size:9.5px;}
-    #frep-root table.frep-ind th:last-child,#frep-root table.frep-ind td:last-child{text-align:right;}
-    #frep-root table.frep-ind td{padding:9.5px 10px;border-bottom:1px solid #F3F6FA;}
-    #frep-root table.frep-ind td.v{font-weight:900;color:#0B2340;}
-    #frep-root table.frep-ind tr:nth-child(odd) td{background:#FAFBFD;}
-    #frep-root table.frep-ind tr:last-child td{border-bottom:none;}
-    #frep-root .frep-pend-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin:0 0 22px;}
-    #frep-root .frep-pend-card{border-radius:10px;padding:12px 14px;}
-    #frep-root .frep-pend-num{font-size:24px;font-weight:900;}
-    #frep-root .frep-pend-label{font-size:10.5px;font-weight:800;margin-top:2px;}
-    #frep-root .frep-pend-sub{font-size:9.5px;color:#5B6B7C;margin-top:4px;}
-    #frep-root .frep-amber{background:#FCF3E3;color:#D98A1E;} #frep-root .frep-red{background:#FDEEEA;color:#E0433A;} #frep-root .frep-green{background:#E7F9EE;color:#1E9E63;}
-    #frep-root table.frep-anexo{width:100%;border-collapse:collapse;font-size:10.5px;}
-    #frep-root table.frep-anexo th{background:#0B2340;color:#fff;text-align:left;padding:8px 9px;font-size:9px;}
-    #frep-root table.frep-anexo td{padding:8.5px 9px;border-bottom:1px solid #F3F6FA;color:#1F2937;}
-    #frep-root table.frep-anexo tr:nth-child(even) td{background:#FAFBFD;}
-    #frep-root table.frep-anexo tr:last-child td{border-bottom:none;}
-    #frep-root table.frep-anexo td.num,#frep-root table.frep-anexo th.num{text-align:right;}
-    #frep-root table.frep-anexo td.v{font-weight:900;color:#0B2340;}
-    #frep-root .frep-foot-total{background:#0B2340;color:#fff;border-radius:8px;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;margin-top:14px;}
-    #frep-root .frep-empty-state{text-align:center;color:#8CA0B3;font-size:12px;padding:40px 0;font-style:italic;}
-    #frep-root .frep-kpi-mini{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px;}
-    #frep-root .frep-kpi-box{background:#FAFBFD;border:1px solid #E2E8EF;border-radius:9px;padding:10px 12px;}
-    #frep-root .frep-kpi-box .l{font-size:8.5px;font-weight:800;color:#8CA0B3;letter-spacing:.4px;}
-    #frep-root .frep-kpi-box .v{font-size:16px;font-weight:900;color:#0B2340;margin-top:2px;}
-    #frep-root .frep-comp{font-size:11px;color:#5B6B7C;margin:0 0 20px;}
-    #frep-root .frep-comp b{color:#0B2340;}
-    #frep-root .frep-note{background:#EAF7F7;border:1px solid #BFE9E9;border-radius:10px;padding:12px 14px;font-size:11px;color:#0B6B6B;line-height:1.55;margin:0 0 14px;}
-    #frep-root .frep-pfoot{position:absolute;bottom:18px;left:40px;right:40px;display:flex;justify-content:space-between;font-size:8.5px;color:#8CA0B3;border-top:1px solid #E2E8EF;padding-top:8px;}
+    #frep-root .k,#frep-root .a,#frep-root .rw{page-break-inside:avoid;break-inside:avoid;}
+    #frep-root .hd{background:linear-gradient(135deg,#0B1628,#173363);color:#fff;padding:26px 34px 18px;border-bottom:4px solid #2ABFBF;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;}
+    #frep-root .hd .br{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,.7);font-weight:700;}
+    #frep-root .hd h1{font-size:24px;font-weight:800;margin-top:5px;letter-spacing:.2px;line-height:1.1;}
+    #frep-root .hd h1 b{color:#2ABFBF;}
+    #frep-root .hd .dt{text-align:right;font-size:12px;color:rgba(255,255,255,.85);line-height:1.5;}
+    #frep-root .hd .dt strong{display:block;font-size:15px;color:#fff;font-weight:700;}
+    #frep-root .wrap{padding:18px 34px 16px;flex:1;}
+    #frep-root .hero{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:10px;}
+    #frep-root .k{border:1px solid #E3E8F0;border-radius:12px;padding:11px 13px;background:#fff;}
+    #frep-root .k .l{font-size:10px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#8794A8;}
+    #frep-root .k .v{font-size:21px;font-weight:800;margin-top:4px;line-height:1;}
+    #frep-root .k .s{font-size:11px;color:#5B6B84;margin-top:5px;}
+    #frep-root .k.main{background:linear-gradient(135deg,#0B1628,#1B3A6B);border:0;color:#fff;}
+    #frep-root .k.main .l{color:rgba(255,255,255,.7);} #frep-root .k.main .v{font-size:31px;} #frep-root .k.main .s{color:rgba(255,255,255,.85);}
+    #frep-root .up{display:inline-block;background:rgba(42,191,191,.25);color:#0E6E6E;font-weight:800;border-radius:10px;padding:1px 7px;margin-right:4px;}
+    #frep-root .k.main .up{color:#7DE8E8;}
+    #frep-root .up.dn{background:rgba(229,62,62,.18);color:#9B1C1C;}
+    #frep-root .k.main .up.dn{background:rgba(255,120,100,.25);color:#FFB3A6;}
+    #frep-root h2.sec{font-size:14px;font-weight:800;margin:16px 0 7px;display:flex;align-items:center;gap:8px;color:#0B1628;}
+    #frep-root h2.sec::after{content:'';flex:1;height:1px;background:#E3E8F0;}
+    #frep-root h2.sec small{font-weight:600;color:#8794A8;font-size:11px;}
+    #frep-root .two{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:start;}
+    #frep-root .xr{display:grid;grid-template-columns:1fr 32px 100px 68px;gap:8px;align-items:center;padding:4px 0;}
+    #frep-root .xn{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    #frep-root .xk{color:#8794A8;font-size:10.5px;font-weight:700;text-align:right;white-space:nowrap;}
+    #frep-root .xb{height:9px;background:#F1F4F9;border-radius:4px;overflow:hidden;}
+    #frep-root .xb i{display:block;height:100%;border-radius:4px;background:#2ABFBF;}
+    #frep-root .xr b{text-align:right;font-size:12.5px;}
+    #frep-root .mr{display:grid;grid-template-columns:116px 1fr 68px 34px;gap:8px;align-items:center;padding:5px 0;}
+    #frep-root .mn{font-weight:600;font-size:12px;white-space:nowrap;}
+    #frep-root .mb{height:11px;background:#F1F4F9;border-radius:4px;overflow:hidden;}
+    #frep-root .mb i{display:block;height:100%;border-radius:4px;background:#1B3A6B;}
+    #frep-root .mr b{text-align:right;font-size:12.5px;}
+    #frep-root .mp{text-align:right;color:#8794A8;font-size:11px;font-weight:700;}
+    #frep-root .vacio{color:#8794A8;font-size:12px;padding:6px 0;}
+    #frep-root .al{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:2px;}
+    #frep-root .a{border-radius:10px;padding:10px 12px;display:flex;gap:9px;align-items:center;font-size:11.5px;line-height:1.35;}
+    #frep-root .a b{font-size:19px;font-weight:800;line-height:1;}
+    #frep-root .a.w{background:#FDF1DC;border:1px solid #F0C36D;color:#7A4D00;}
+    #frep-root .a.r{background:#FDECEC;border:1px solid #F3B4B4;color:#9B1C1C;}
+    #frep-root .a.o{background:#E3F6EE;border:1px solid #A9DFC5;color:#14764F;}
+    #frep-root .note{background:#EAF7F7;border:1px solid #BFE9E9;border-radius:10px;padding:12px 14px;font-size:11.5px;color:#0B6B6B;line-height:1.55;margin:14px 0 0;}
+    #frep-root .ft{padding:11px 34px;border-top:1px solid #E3E8F0;display:flex;justify-content:space-between;font-size:10px;color:#8794A8;}
+    #frep-root .hd.amber{border-bottom-color:#E0A526;}
+    #frep-root .blk .cols,#frep-root .blk .rw{display:grid;grid-template-columns:28px 1fr 130px 100px 90px;gap:8px;align-items:center;}
+    #frep-root .blk .cols{font-size:9.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:#8794A8;padding:6px 0 4px;border-bottom:2px solid #0B1628;}
+    #frep-root .blk .cols .r{text-align:right;}
+    #frep-root .blk .rw{padding:6px 0;border-bottom:1px solid #E3E8F0;min-height:26px;}
+    #frep-root .blk .rw.z{background:#FAFBFD;}
+    #frep-root .blk .rw .n{color:#8794A8;font-size:11px;text-align:right;}
+    #frep-root .blk .rw .pc{font-weight:700;font-size:12px;}
+    #frep-root .blk .rw .mut{color:#5B6B84;font-size:11.5px;}
+    #frep-root .blk .rw .mo{text-align:right;font-weight:800;font-size:13px;}
+    #frep-root .tot{display:flex;justify-content:space-between;align-items:center;background:#0B1628;color:#fff;border-radius:10px;padding:11px 16px;margin-top:10px;font-size:12px;}
+    #frep-root .tot b{font-size:18px;font-weight:800;}
   </style>`;
 
   const pag1 = `<div class="frep-page">
-    <div class="frep-hdr">
-      <div><div class="frep-eyebrow">Agenda Canopy Pediatrics · Mediconsulting S.C.</div><div class="frep-title">Flash report de <b>productividad</b></div></div>
-      <div class="frep-right"><div class="frep-periodo">${esc(d.doctora)}</div><div class="frep-fecha">${esc(d.per.texto)} · generado ${gen}</div></div>
+    <div class="hd">
+      <div><div class="br">Agenda Canopy Pediatrics · Flash report</div><h1 class="d">Productividad · <b>${esc(d.doctora)}</b></h1></div>
+      <div class="dt"><strong class="d">${esc(d.per.texto)}</strong>Generado ${gen}</div>
     </div>
-    <div class="frep-kpi-mini">
-      <div class="frep-kpi-box"><div class="l">INGRESO TOTAL</div><div class="v">${money(d.ingreso)}</div></div>
-      <div class="frep-kpi-box"><div class="l">CONSULTAS</div><div class="v">${d.consultas}</div></div>
-      <div class="frep-kpi-box"><div class="l">PACIENTES ÚNICOS</div><div class="v">${d.pacUnicos}</div></div>
-      <div class="frep-kpi-box"><div class="l">TICKET PROMEDIO</div><div class="v">${money(d.ticket)}</div></div>
-    </div>
-    <div class="frep-comp">${compTxt}</div>
-    <div class="frep-note">Este reporte cuenta <b>tus propios pacientes</b> (igual criterio que tu pestaña Cierre). Si en este periodo cubriste consultas de otra doctora, eso se muestra aparte más abajo — no se incluye en estos totales ni en tu Cierre, pero sí aparece en tu Histórico.</div>
-    <div class="frep-cols2">
-      <div class="frep-card"><h2 class="frep-sec">Servicios más frecuentes</h2>
-        <table class="frep-ind"><tr><th>Servicio</th><th>Veces</th><th>Ingreso</th></tr>${filasServicios}</table>
+    <div class="wrap">
+      <div class="hero">
+        <div class="k main"><div class="l">Ingreso total del periodo</div><div class="v d">${money(d.ingreso)}</div><div class="s">${compHtml}</div></div>
+        <div class="k"><div class="l">Consultas</div><div class="v d">${d.consultas}</div><div class="s">${d.pacUnicos} paciente${d.pacUnicos===1?'':'s'} único${d.pacUnicos===1?'':'s'}</div></div>
+        <div class="k"><div class="l">Pacientes únicos</div><div class="v d">${d.pacUnicos}</div><div class="s">en el periodo</div></div>
+        <div class="k"><div class="l">Ticket promedio</div><div class="v d">${money(d.ticket)}</div><div class="s">por consulta</div></div>
       </div>
-      <div class="frep-card"><h2 class="frep-sec">Cobrado por medio de pago</h2>
-        <table class="frep-ind"><tr><th>Medio</th><th>Monto</th><th>%</th></tr>${filasMedios}</table>
+      <div class="two">
+        <div><h2 class="sec d">Servicios más frecuentes</h2>${xrow}</div>
+        <div><h2 class="sec d">Medios de pago</h2>${mrow}</div>
       </div>
+      <h2 class="sec d">Pendientes para cerrar bien</h2>
+      <div class="al">
+        <div class="a ${d.facturasPend.length?'w':'o'}"><b>${d.facturasPend.length}</b><span>factura${d.facturasPend.length===1?'':'s'} pendiente${d.facturasPend.length===1?'':'s'}<br>${money(facturasPendMonto)}</span></div>
+        <div class="a ${d.cuentasCobrar.length?'r':'o'}"><b>${d.cuentasCobrar.length}</b><span>cuenta${d.cuentasCobrar.length===1?'':'s'} por cobrar<br>${money(cuentasCobrarMonto)}</span></div>
+        <div class="a ${d.cortesias.length?'w':'o'}"><b>${d.cortesias.length}</b><span>cortesía${d.cortesias.length===1?'':'s'}<br>consultas sin cobro</span></div>
+      </div>
+      <div class="note">Este reporte cuenta <b>tus propios pacientes</b> (igual criterio que tu pestaña Cierre). ${d.cubiertas.length ? 'Si cubriste consultas de otra doctora en este periodo, eso se muestra en la página 2 — no se incluye en estos totales ni en tu Cierre, pero sí aparece en tu Histórico.' : 'No cubriste pacientes de otras doctoras en este periodo — tu Histórico y este reporte deben coincidir.'}</div>
     </div>
-    <h2 class="frep-sec">Pendientes para cerrar bien</h2>
-    <div class="frep-pend-row">
-      <div class="frep-pend-card ${d.facturasPend.length?'frep-amber':'frep-green'}"><div class="frep-pend-num">${d.facturasPend.length}</div><div class="frep-pend-label">Facturas pendientes</div><div class="frep-pend-sub">${money(d.facturasPend.reduce((s,c)=>s+montoTotalPagado(c),0))}</div></div>
-      <div class="frep-pend-card ${d.cuentasCobrar.length?'frep-red':'frep-green'}"><div class="frep-pend-num">${d.cuentasCobrar.length}</div><div class="frep-pend-label">Cuentas por cobrar</div><div class="frep-pend-sub">${money(d.cuentasCobrar.reduce((s,c)=>s+Number(c.saldoPendiente||0),0))}</div></div>
-      <div class="frep-pend-card frep-green"><div class="frep-pend-num">${d.cortesias.length}</div><div class="frep-pend-label">Cortesías</div><div class="frep-pend-sub">consultas sin cobro</div></div>
-    </div>
-    ${!d.cubiertas.length ? `<div class="frep-note" style="margin-top:4px;">No cubriste pacientes de otras doctoras en este periodo — tu Histórico y este reporte deben coincidir.</div>` : ''}
-    <div class="frep-pfoot"><span>Agenda Canopy Pediatrics · Mediconsulting S.C. · uso interno</span><span>Cálculo de apoyo — cifras al momento de generar el reporte</span></div>
+    <div class="ft"><span>Agenda Canopy Pediatrics · Mediconsulting S.C. · uso interno</span><span>Página 1 de ${totalPaginas}</span></div>
   </div>`;
 
   const pag2 = d.cubiertas.length ? `<div class="frep-page">
-    <div class="frep-hdr" style="border-bottom:3px solid #D98A1E;">
-      <div><div class="frep-eyebrow">Flash report de productividad · ${esc(d.doctora)}</div><div class="frep-anexo-title">Pacientes de otras doctoras que cubriste (reparto)</div></div>
-      <div class="frep-right"><div class="frep-periodo">${esc(d.per.texto)}</div></div>
+    <div class="hd amber">
+      <div><div class="br">Flash report de productividad · ${esc(d.doctora)}</div><h1 class="d" style="font-size:19px;">Pacientes de otras doctoras que <b>cubriste</b></h1></div>
+      <div class="dt"><strong class="d">${esc(d.per.texto)}</strong></div>
     </div>
-    <p style="font-size:11.5px;color:#5B6B7C;line-height:1.6;margin:0 0 14px;">Estas consultas pertenecen a otra doctora (ella las cuenta en su propio Cierre), pero como tú las atendiste, te corresponde tu parte de reparto. Esto es justo lo que tu Histórico suma y este reporte (y tu Cierre) no — por eso los números no coinciden.</p>
-    <table class="frep-anexo"><tr><th>Paciente</th><th>Doctora dueña</th><th>Fecha</th><th class="num">Tu reparto</th></tr>${filasCubiertas}</table>
-    <div class="frep-foot-total"><span>Total de tu reparto por cobertura · ${d.cubiertas.length} consulta${d.cubiertas.length===1?'':'s'}</span><span>${money(d.repartoTotal)}</span></div>
-    <div class="frep-pfoot"><span>Agenda Canopy Pediatrics · Mediconsulting S.C. · uso interno</span><span>Hoja 2 de 2</span></div>
+    <div class="wrap">
+      <p style="font-size:11.5px;color:#5B6B84;line-height:1.6;margin:0 0 14px;">Estas consultas pertenecen a otra doctora (ella las cuenta en su propio Cierre), pero como tú las atendiste, te corresponde tu parte de reparto. Esto es justo lo que tu Histórico suma y tu Cierre no — por eso los números no coinciden.</p>
+      <div class="blk">
+        <div class="cols"><span></span><span>Paciente</span><span>Doctora dueña</span><span>Fecha</span><span class="r">Tu reparto</span></div>
+        ${filasCubiertas}
+      </div>
+      <div class="tot"><span>Total de tu reparto por cobertura · ${d.cubiertas.length} consulta${d.cubiertas.length===1?'':'s'}</span><b>${money(d.repartoTotal)}</b></div>
+    </div>
+    <div class="ft"><span>Agenda Canopy Pediatrics · Mediconsulting S.C. · uso interno</span><span>Página 2 de 2</span></div>
   </div>` : '';
 
   return estilos + `<div id="frep-root">${pag1}${pag2}</div>`;
@@ -10631,7 +10654,7 @@ async function descargarFlashReportProductividad(){
     const d = datosFlashReportProductividad(doctora, per);
     const slug = doctora.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
     const nombreArchivo = `Flash-report-productividad-${slug}-${hoyISO()}.pdf`;
-    const htmlCompleto = `<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body style="margin:0;">${htmlFlashReportProductividad(d)}</body></html>`;
+    const htmlCompleto = `<!DOCTYPE html><html><head><meta charset="UTF-8"><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"></head><body style="margin:0;">${htmlFlashReportProductividad(d)}</body></html>`;
 
     await Promise.all([
       frepCargarScriptUnaVez('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'),
