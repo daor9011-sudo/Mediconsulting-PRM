@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2026-10-05-185">
+<meta name="app-version" content="2026-12-02-187">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -639,6 +639,9 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
 .sf .btn-sm.act{background:linear-gradient(135deg,var(--teal),#22a8a8);color:var(--gray-800);box-shadow:0 4px 10px -2px rgba(42,191,191,.5)}
 .sf .kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;min-width:0}
 .sf .kpi-card{border-radius:11px;padding:13px 14px;background:#fff;border:1.5px solid var(--g2);min-width:0}
+.sf .kpi-note{display:inline-flex;align-items:flex-start;gap:5px;font-size:10.5px;font-weight:600;color:#0E8F8F;background:#E6FAF9;border:1px solid #BDEDEC;border-radius:7px;padding:4px 8px;margin-top:7px;line-height:1.35}
+.sf .fin-card .kpi-note{color:#fff;background:rgba(42,191,191,.22);border-color:rgba(42,191,191,.4)}
+.sf .total-bar-note{display:block;font-size:10.5px;font-weight:600;color:#0E8F8F;margin-top:4px;}
 .sf .kpi-card .ico{font-size:16px;margin-bottom:5px}
 .sf .kpi-label{font-size:9px;font-weight:700;letter-spacing:.4px;color:var(--g6);text-transform:uppercase;margin-bottom:2px}
 .sf .kpi-val{font-family:var(--font-d);font-size:18px;font-weight:800;color:var(--gray-800)}
@@ -2169,7 +2172,7 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
 // Se cambia cada vez que se sube una versión nueva del archivo — es lo que
 // permite detectar cuándo hay una actualización disponible (ver más abajo,
 // revisarVersionNueva).
-const APP_VERSION = '2026-10-05-185';
+const APP_VERSION = '2026-12-02-187';
 // La etiqueta de versión va sin fondo: blanca mientras se ve el login (azul) y gris sobre el fondo claro de la app.
 function ajustarColorVersion(){
   const vf = document.getElementById('version-footer'), lg = document.getElementById('login-screen');
@@ -9719,6 +9722,30 @@ function filasIngreso(){
   });
   return out;
 }
+// Igual que filasIngreso(), pero en base DINERO RECIBIDO en el periodo (por fecha de pago,
+// como Cierre) en vez de por fecha de la consulta. Una fila por cada abono dentro del periodo
+// (una cita con 2 pagos en 2 fechas distintas puede generar 2 filas). Una cita de otro mes
+// pagada por adelantado sí cuenta aquí — se marca con _fueraDePeriodo para poder avisarlo
+// aparte, con un banner (no se mete dentro de las tarjetas).
+function filasIngresoPorPago(per){
+  const enPeriodoPago = f => enPer(f, per);
+  const base = (typeof citas !== 'undefined' ? citas : []).filter(c => !c.deleted && !c.cancelada);
+  const out = [];
+  base.forEach(c => {
+    const slots = [];
+    if(Number(c.montoPagado||0) > 0 && c.fechaPago && enPeriodoPago(c.fechaPago)) slots.push({monto:Number(c.montoPagado), fechaPago:c.fechaPago});
+    if(Number(c.montoPagado2||0) > 0 && c.fechaPago2 && enPeriodoPago(c.fechaPago2)) slots.push({monto:Number(c.montoPagado2), fechaPago:c.fechaPago2});
+    if(!slots.length) return;
+    const fueraDePeriodo = !enPer(c.fecha, per);
+    slots.forEach(s => {
+      out.push({id:c.id, f:s.fechaPago, d:c.doctora, p:normPac(c.paciente), pv:/primera vez/i.test(c.servicio || ''), m:s.monto,
+        lineas:lineasDeCita(c, s.monto), medios:null, _fueraDePeriodo:fueraDePeriodo, _fechaCita:c.fecha, _pacienteNombre:c.paciente});
+    });
+  });
+  return out;
+}
+// "25 de nov." a partir de una fecha ISO 'YYYY-MM-DD'.
+function fechaCortaDM(fechaISO){ return Number(fechaISO.slice(8,10)) + ' de ' + frepMesAbrev(fechaISO); }
 // Filtro por tipo de servicio: se queda solo con la parte del cobro que corresponde a esa categoría.
 function conTipo(rows, tipo){
   if(!tipo) return rows;
@@ -9727,7 +9754,8 @@ function conTipo(rows, tipo){
     const ls = r.lineas.filter(l => l.cat === tipo), m = sum(ls, l => l.m);
     if(!(m > 0)) return;
     const k = m / r.m;
-    out.push({id:r.id, f:r.f, d:r.d, p:r.p, pv:r.pv, m, lineas:ls, medios:r.medios.map(x => ({k:x.k, m:x.m*k}))});
+    out.push({id:r.id, f:r.f, d:r.d, p:r.p, pv:r.pv, m, lineas:ls, medios: r.medios ? r.medios.map(x => ({k:x.k, m:x.m*k})) : null,
+      _fueraDePeriodo:r._fueraDePeriodo, _fechaCita:r._fechaCita, _pacienteNombre:r._pacienteNombre});
   });
   return out;
 }
@@ -9788,6 +9816,7 @@ function htmlDashboard(){
     <div class="fin-card g"><div class="bd"><div class="kpi-label">Gasto total</div><div class="kpi-val" id="fin-gas-v">$0</div><div class="fin-sub" id="fin-gas-s"></div></div><div><div class="sp" id="fin-gas-sp"></div><div class="cap">gasto diario</div></div></div>
     <div class="fin-card m"><div class="bd"><div class="kpi-label">Margen bruto</div><div class="kpi-val" id="fin-mar-v">$0</div><div class="fin-sub" id="fin-mar-s"></div></div><div><div class="sp" id="fin-mar-sp"></div><div class="cap">margen acumulado</div></div></div>
   </div>
+  <div id="dash-adelantos-banner"></div>
   <div class="kpi-grid cols3" id="dash-kpi-grid"></div>
   <div class="fin-sec" id="dash-resdoc" style="display:none">
     <div class="prod-head"><div class="prod-title">🩺 Resultado por doctora</div><div class="prod-period" id="dash-resdoc-periodo">Últimos 30 días</div></div>
@@ -9985,7 +10014,21 @@ function dashRender(){
   const GS = GASTOS.filter(x => enPer(x.f, per) && (sc === null || x.d === sc));
   const cats = categoriasDash(ROWS);
   const ingreso = sum(ROWS,x=>x.m), gasto = sum(GS,x=>x.m), margen = ingreso - gasto;
-  const pacientes = new Set(ROWS.map(x=>x.p)).size, ticket = ROWS.length ? ingreso/ROWS.length : 0;
+  // Productividad / Margen bruto: dinero RECIBIDO en el periodo (igual criterio que Cierre),
+  // no por fecha de la consulta. Todo lo demás del Dashboard (categorías, cara a cara, resultado
+  // por doctora, pacientes/ticket) se deja igual, en base fecha de la consulta — solo estas dos
+  // tarjetas cambian de criterio.
+  const ALL_PAGO = conTipo(filasIngresoPorPago(per), D.tipo);
+  const ROWS_PAGO = sc === null ? ALL_PAGO : ALL_PAGO.filter(x => x.d === sc);
+  const ingresoPago = sum(ROWS_PAGO,x=>x.m), margenPago = ingresoPago - gasto;
+  // "Pacientes" cuenta a TODOS los atendidos, incluidas cortesías (consultas sin cobro) — es un
+  // número de volumen de atención, no de dinero. "Ticket promedio" sí debe excluir las cortesías
+  // (si no, un $0 de cortesía bajaría artificialmente el promedio de lo que sí se cobró).
+  const citasPacTotal = activeCitas().filter(c=>!c.cancelada && c.pagado && enPer(c.fecha, per)
+    && (sc===null || c.doctora===sc)
+    && (!D.tipo || (c.servicio||'').split(' + ').map(s=>s.trim()).some(n=>catDe(n)===D.tipo)));
+  const pacientes = new Set(citasPacTotal.map(c=>normPac(c.paciente))).size;
+  const ticket = ROWS.length ? ingreso/ROWS.length : 0;
   const txt = per.texto;
   ['dash-prod-periodo','dash-resdoc-periodo','dash-gasto-periodo'].forEach(i => { if($id(i)) $id(i).textContent = txt; });
   if($id('dash-prod-periodo2')) $id('dash-prod-periodo2').textContent = txt;
@@ -10001,21 +10044,39 @@ function dashRender(){
 
   const porFecha = {};
   const add = (f,i,g) => { const m = porFecha[f] || (porFecha[f] = [0,0]); m[0] += i; m[1] += g; };
-  ROWS.forEach(x => add(x.f, x.m, 0)); GS.forEach(x => add(x.f, 0, x.m));
+  ROWS_PAGO.forEach(x => add(x.f, x.m, 0)); GS.forEach(x => add(x.f, 0, x.m));
 
   if(fin){
     const esDoc = sc !== null;
     $id('fin-ing-l').textContent = esDoc ? 'Productividad' : 'Ingreso total';
-    $id('fin-ing-v').textContent = money0(ingreso);
-    $id('fin-ing-s').textContent = esDoc ? 'ingreso de sus pacientes' : ROWS.length + ' consultas';
+    $id('fin-ing-v').textContent = money0(ingresoPago);
+    $id('fin-ing-s').textContent = (esDoc ? 'ingreso recibido de sus pacientes' : ROWS_PAGO.length + ' pagos recibidos');
     $id('fin-gas-v').textContent = money0(gasto);
-    $id('fin-gas-s').innerHTML = ingreso > 0 ? `<b>${(gasto/ingreso*100).toFixed(2)}%</b> ${esDoc ? 'de su productividad' : 'del ingreso'}` : 'sin ingreso en el periodo';
-    $id('fin-mar-v').textContent = moneyS(margen);
-    $id('fin-mar-s').innerHTML = ingreso > 0 ? `<b>${pct2(margen/ingreso*100)}</b> de margen` : '—';
+    $id('fin-gas-s').innerHTML = ingresoPago > 0 ? `<b>${(gasto/ingresoPago*100).toFixed(2)}%</b> ${esDoc ? 'de su productividad' : 'del ingreso'}` : 'sin ingreso en el periodo';
+    $id('fin-mar-v').textContent = moneyS(margenPago);
+    $id('fin-mar-s').innerHTML = ingresoPago > 0 ? `<b>${pct2(margenPago/ingresoPago*100)}</b> de margen` : '—';
     const fechas = Object.keys(porFecha).sort(); let acc = 0;
     $id('fin-ing-sp').innerHTML = spark(fechas.map(f => porFecha[f][0]));
     $id('fin-gas-sp').innerHTML = spark(fechas.map(f => porFecha[f][1]));
     $id('fin-mar-sp').innerHTML = spark(fechas.map(f => (acc += porFecha[f][0] - porFecha[f][1])));
+
+    // Banner de pagos adelantados: consultas de OTRO mes que se pagaron dentro de este periodo.
+    // Aparte de las tarjetas (no se mete en ellas) — mismo patrón visual que "pendientes por facturar".
+    const adelantados = ROWS_PAGO.filter(x=>x._fueraDePeriodo);
+    const elBanner = $id('dash-adelantos-banner');
+    if(elBanner){
+      if(adelantados.length){
+        const detalle = adelantados.map(x=>`${esc(x._pacienteNombre)}${sc===null?' ('+esc(x.d)+')':''} (${money0(x.m)}) — pagó el ${fechaCortaDM(x.f)}, su cita es el ${fechaCortaDM(x._fechaCita)}`).join(' · ');
+        elBanner.innerHTML = `<div class="alerta-banner" style="background:#F3EEFC;border-color:#D9C7F0;">
+          <div class="ico">💡</div>
+          <div class="alerta-banner-text" style="color:#6B3FA0;">Incluye ${adelantados.length} pago${adelantados.length===1?'':'s'} por adelantado de consulta${adelantados.length===1?'':'s'} de otro mes
+            <small style="color:#8a6cb5;">${detalle}</small>
+          </div>
+        </div>`;
+      } else {
+        elBanner.innerHTML = '';
+      }
+    }
   }
 
   // Resultado por doctora
@@ -10461,21 +10522,41 @@ async function descargarFlashReportVacunas(){
    (reparto) — para que quede claro por qué Histórico y Cierre no dan
    el mismo número.
    ============================================================ */
+// Devuelve el nombre corto del mes ("dic.") para una fecha ISO 'YYYY-MM-DD'.
+function frepMesAbrev(fechaISO){
+  const m = Number(fechaISO.slice(5,7));
+  return (MESES[m-1]||'').slice(0,3).toLowerCase()+'.';
+}
+// Une una lista de textos en prosa: "A", "A y B", "A, B y C".
+function frepListaConY(arr){
+  if(!arr.length) return '';
+  if(arr.length===1) return arr[0];
+  return arr.slice(0,-1).join(', ')+' y '+arr[arr.length-1];
+}
+
 function datosFlashReportProductividad(doctora, per){
-  const propias = activeCitas().filter(c=>c.doctora===doctora && c.pagado && !c.cancelada && enPer(c.fecha, per));
+  // Mismo criterio que Cierre: dinero RECIBIDO en el periodo (por fecha de pago), no
+  // por fecha de la consulta. Una cita de otro mes pagada por adelantado sí entra aquí,
+  // marcada como "fuera de periodo" para poder avisarlo en la nota y en el detalle.
+  const enPeriodoPago = f => enPer(f, per);
+  const baseDoc = activeCitas().filter(c=>c.doctora===doctora && !c.cancelada);
+  const propias = citasParaPeriodoDePago(baseDoc, enPeriodoPago)
+    .map(c=>Object.assign({}, c, { _fueraDePeriodo: !enPer(c.fecha, per) }))
+    .sort((a,b)=> a.fecha<b.fecha?-1:a.fecha>b.fecha?1:0);
   const ingreso = propias.reduce((s,c)=>s+montoTotalPagado(c),0);
   const pacUnicos = new Set(propias.map(c=>c.paciente.toLowerCase().trim())).size;
   const ticket = propias.length ? ingreso/propias.length : 0;
+  const adelantadas = propias.filter(c=>c._fueraDePeriodo);
 
-  // Comparativo vs. el mes calendario anterior (mismo criterio que el flash de vacunas)
+  // Comparativo vs. el mes calendario anterior (mismo criterio: dinero recibido)
   let comp = null;
   try{
     if(per.desde){
       const [y,m] = per.desde.slice(0,7).split('-').map(Number);
       const mAnt = m===1 ? 12 : m-1, yAnt = m===1 ? y-1 : y;
       const perAnt = { desde: yAnt+'-'+pad(mAnt)+'-01', hasta: yAnt+'-'+pad(mAnt)+'-'+pad(diasDelMes(yAnt,mAnt-1)) };
-      const ant = activeCitas().filter(c=>c.doctora===doctora && c.pagado && !c.cancelada && enPer(c.fecha, perAnt));
-      comp = { total: ant.reduce((s,c)=>s+montoTotalPagado(c),0), etiqueta: MESES[mAnt-1]+' '+yAnt };
+      const antBase = citasParaPeriodoDePago(baseDoc, f=>enPer(f, perAnt));
+      comp = { total: antBase.reduce((s,c)=>s+montoTotalPagado(c),0), etiqueta: MESES[mAnt-1]+' '+yAnt };
     }
   }catch(e){ console.warn('[CANOPY] Flash report productividad: sin comparativo', e); }
 
@@ -10490,17 +10571,23 @@ function datosFlashReportProductividad(doctora, per){
       s.n++; s.monto += monto;
     });
   });
-  const topServicios = Object.entries(servicios).map(([nombre,v])=>({nombre,...v})).sort((a,b)=>b.monto-a.monto).slice(0,8);
+  const topServicios = Object.entries(servicios).map(([nombre,v])=>({nombre,...v})).sort((a,b)=>b.monto-a.monto).slice(0,6);
 
-  // Medios de pago
+  // Medios de pago (ya vienen recortados al periodo por citasParaPeriodoDePago)
   const medios = {};
   const addMedio = (med,monto) => { if(!med || !(monto>0)) return; medios[med] = (medios[med]||0)+monto; };
   propias.forEach(c=>{ addMedio(c.medioPago, Number(c.montoPagado||0)); addMedio(c.medioPago2, Number(c.montoPagado2||0)); });
   const topMedios = Object.entries(medios).map(([nombre,monto])=>({nombre,monto})).sort((a,b)=>b.monto-a.monto);
-
-  const facturasPend = propias.filter(c=>c.requiereFactura && !c.facturada);
-  const cuentasCobrar = propias.filter(c=>Number(c.saldoPendiente||0)>0);
   const cortesias = propias.filter(c=>c.cortesia);
+  if(cortesias.length) topMedios.push({ nombre:'Cortesía', monto:0, n:cortesias.length });
+
+  // Facturado vs. no facturado
+  const factur = { facturada:{n:0,monto:0}, noRequiere:{n:0,monto:0}, pendiente:{n:0,monto:0} };
+  propias.forEach(c=>{
+    const m = montoTotalPagado(c);
+    const k = !c.requiereFactura ? 'noRequiere' : (c.facturada ? 'facturada' : 'pendiente');
+    factur[k].n++; factur[k].monto += m;
+  });
 
   // Pacientes de OTRAS doctoras que ella cubrió (prestadora) en el periodo — esto es
   // justo lo que explica por qué Histórico (dueña + prestadora) no cuadra con este
@@ -10509,11 +10596,9 @@ function datosFlashReportProductividad(doctora, per){
     .map(c=>({ ...c, _reparto: montoLiquidacionCita(c).monto }));
   const repartoTotal = cubiertas.reduce((s,c)=>s+c._reparto,0);
 
-  const propiasOrdenadas = propias.slice().sort((a,b)=> a.fecha<b.fecha?-1:a.fecha>b.fecha?1:0);
-
   return { doctora, per, ingreso, consultas:propias.length, pacUnicos, ticket, comp,
-    topServicios, topMedios, facturasPend, cuentasCobrar, cortesias, cubiertas, repartoTotal,
-    propias: propiasOrdenadas,
+    topServicios, topMedios, factur, adelantadas, cortesias, cubiertas, repartoTotal,
+    propias,
     generado: new Date() };
 }
 
@@ -10540,12 +10625,31 @@ function htmlFlashReportProductividad(d){
   const xrow = d.topServicios.map(s=>`<div class="xr"><span class="xn">${esc(s.nombre)}</span><span class="xk">×${s.n}</span><div class="xb"><i style="width:${(s.monto/maxServ*100).toFixed(1)}%"></i></div><b>${money(s.monto)}</b></div>`).join('')
     || `<div class="vacio">Sin servicios registrados en el periodo.</div>`;
 
-  const maxMed = Math.max(1, ...d.topMedios.map(x=>x.monto));
-  const mrow = d.topMedios.map(x=>`<div class="mr"><span class="mn">${PAGO_ICON_FR[x.nombre]||'💰'} ${esc(x.nombre)}</span><div class="mb"><i style="width:${(x.monto/maxMed*100).toFixed(1)}%"></i></div><b>${money(x.monto)}</b><span class="mp">${d.ingreso?Math.round(x.monto/d.ingreso*100):0}%</span></div>`).join('')
+  const maxMed = Math.max(1, ...d.topMedios.map(x=>x.monto), 1);
+  const mrow = d.topMedios.map(x=>`<div class="mr"><span class="mn">${frepIconoMedioPago(x.nombre)} ${esc(x.nombre)}</span><div class="mb"><i style="width:${(x.monto/maxMed*100).toFixed(1)}%"></i></div><b>${money(x.monto)}</b><span class="mp">${d.ingreso?Math.round(x.monto/d.ingreso*100):0}%</span></div>`).join('')
     || `<div class="vacio">Sin cobros en el periodo.</div>`;
 
-  const facturasPendMonto = d.facturasPend.reduce((s,c)=>s+montoTotalPagado(c),0);
-  const cuentasCobrarMonto = d.cuentasCobrar.reduce((s,c)=>s+Number(c.saldoPendiente||0),0);
+  // Facturado vs. no facturado — torta (SVG, sin gradientes CSS: así no sufre el bug
+  // de líneas que tuvimos antes con html2canvas) + leyenda.
+  const factSegs = [
+    { nombre:'Facturada', n:d.factur.facturada.n, monto:d.factur.facturada.monto, color:'#0B1628' },
+    { nombre:'No requiere factura', n:d.factur.noRequiere.n, monto:d.factur.noRequiere.monto, color:'#2ABFBF' },
+    { nombre:'Pendiente por facturar', n:d.factur.pendiente.n, monto:d.factur.pendiente.monto, color:'#E0A526' },
+  ];
+  const totalFact = factSegs.reduce((s,f)=>s+f.monto,0);
+  const pctFacturado = totalFact ? Math.round(factSegs[0].monto/totalFact*100) : 0;
+  const factDonut = frepDonutSVG(factSegs.map(f=>({v:f.monto,color:f.color})), {size:140, sw:20});
+  const factLegend = factSegs.map(f=>`<div class="dn-row"><span class="dn-dot" style="background:${f.color}"></span><span class="dn-n">${esc(f.nombre)}</span><span class="dn-c">${f.n} consulta${f.n===1?'':'s'}</span><b class="dn-v">${money(f.monto)}</b><span class="dn-p">${totalFact?Math.round(f.monto/totalFact*100):0}%</span></div>`).join('');
+
+  // Nota de pagos adelantados (consultas de otro mes, pagadas en este periodo)
+  let notaAdelanto;
+  if(d.adelantadas.length){
+    const nombres = frepListaConY(d.adelantadas.map(c=>`${esc(c.paciente)} (${money(montoTotalPagado(c))})`));
+    notaAdelanto = `Incluye ${d.adelantadas.length} pago${d.adelantadas.length===1?'':'s'} por adelantado de consulta${d.adelantadas.length===1?'':'s'} de otro mes: ${nombres} — marcado${d.adelantadas.length===1?'':'s'} con "📅" en el anexo de pacientes.`;
+  } else {
+    notaAdelanto = 'No hay pagos por adelantado de otro mes en este periodo.';
+  }
+  const notaCobertura = d.cubiertas.length ? ' Si cubriste consultas de otra doctora en este periodo, eso se muestra aparte en la última página — no se incluye en estos totales ni en tu Cierre, pero sí aparece en tu Histórico.' : ' No cubriste pacientes de otras doctoras en este periodo — tu Histórico y este reporte deben coincidir.';
 
   const filasCubiertas = d.cubiertas.map((c,i)=>`<div class="rw${i%2===1?' z':''}"><span class="n">${i+1}</span><span class="pc">${esc(c.paciente)}</span><span class="mut">${esc(c.doctora)}</span><span class="mut">${fmtDDMMYYYY(c.fecha)}</span><b class="mo">${money(c._reparto)}</b></div>`).join('');
 
@@ -10592,13 +10696,21 @@ function htmlFlashReportProductividad(d){
     #frep-root .mr b{text-align:right;font-size:12.5px;}
     #frep-root .mp{text-align:right;color:#8794A8;font-size:11px;font-weight:700;}
     #frep-root .vacio{color:#8794A8;font-size:12px;padding:6px 0;}
-    #frep-root .al{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:2px;}
-    #frep-root .a{border-radius:10px;padding:10px 12px;display:flex;gap:9px;align-items:center;font-size:11.5px;line-height:1.35;}
-    #frep-root .a b{font-size:19px;font-weight:800;line-height:1;}
-    #frep-root .a.w{background:#FDF1DC;border:1px solid #F0C36D;color:#7A4D00;}
-    #frep-root .a.r{background:#FDECEC;border:1px solid #F3B4B4;color:#9B1C1C;}
-    #frep-root .a.o{background:#E3F6EE;border:1px solid #A9DFC5;color:#14764F;}
-    #frep-root .note{background:#EAF7F7;border:1px solid #BFE9E9;border-radius:10px;padding:12px 14px;font-size:11.5px;color:#0B6B6B;line-height:1.55;margin:14px 0 0;}
+    #frep-root .donut-wrap{display:grid;grid-template-columns:140px 1fr;gap:22px;align-items:center;margin-top:2px;}
+    #frep-root .donut-box{position:relative;width:140px;height:140px;}
+    #frep-root .donut-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;}
+    #frep-root .donut-center .v{font-size:21px;font-weight:800;color:#0B1628;line-height:1.1;}
+    #frep-root .donut-center .l{font-size:8px;font-weight:700;color:#8794A8;text-transform:uppercase;letter-spacing:.4px;margin-top:2px;}
+    #frep-root .dn-row{display:grid;grid-template-columns:10px 1fr 90px 76px 36px;gap:7px;align-items:center;padding:5px 0;border-bottom:1px solid #F5F7FA;font-size:11px;}
+    #frep-root .dn-row:last-child{border-bottom:0;}
+    #frep-root .dn-dot{width:9px;height:9px;border-radius:3px;}
+    #frep-root .dn-n{font-weight:600;}
+    #frep-root .dn-c{color:#8794A8;font-size:10px;}
+    #frep-root .dn-v{font-weight:700;text-align:right;}
+    #frep-root .dn-p{color:#8794A8;text-align:right;font-size:10px;}
+    #frep-root .note{background:#FFF8E8;border:1px solid #F3E2B8;border-radius:10px;padding:12px 14px;font-size:11.5px;color:#5B4A1E;line-height:1.55;margin:14px 0 0;}
+    #frep-root .note b{color:#0B1628;}
+    #frep-root .badge-fuera{display:inline-block;background:#FDF1DC;color:#7A4D00;font-size:8px;font-weight:800;border-radius:5px;padding:1px 5px;margin-left:4px;white-space:nowrap;vertical-align:middle;}
     #frep-root .ft{padding:11px 34px;border-top:1px solid #E3E8F0;display:flex;justify-content:space-between;font-size:10px;color:#8794A8;}
     #frep-root .hd.amber{border-bottom-color:#E0A526;}
     #frep-root .blk .cols,#frep-root .blk .rw{display:grid;grid-template-columns:28px 1fr 130px 100px 90px;gap:8px;align-items:center;}
@@ -10622,22 +10734,21 @@ function htmlFlashReportProductividad(d){
     </div>
     <div class="wrap">
       <div class="hero">
-        <div class="k main"><div class="l">Ingreso total del periodo</div><div class="v d">${money(d.ingreso)}</div><div class="s">${compHtml}</div></div>
+        <div class="k main"><div class="l">Ingreso recibido del periodo</div><div class="v d">${money(d.ingreso)}</div><div class="s">${compHtml}</div></div>
         <div class="k"><div class="l">Consultas</div><div class="v d">${d.consultas}</div><div class="s">${d.pacUnicos} paciente${d.pacUnicos===1?'':'s'} único${d.pacUnicos===1?'':'s'}</div></div>
         <div class="k"><div class="l">Pacientes únicos</div><div class="v d">${d.pacUnicos}</div><div class="s">en el periodo</div></div>
         <div class="k"><div class="l">Ticket promedio</div><div class="v d">${money(d.ticket)}</div><div class="s">por consulta</div></div>
       </div>
-      <div class="two">
-        <div><h2 class="sec d">Servicios más frecuentes</h2>${xrow}</div>
-        <div><h2 class="sec d">Medios de pago</h2>${mrow}</div>
+      <h2 class="sec d">Cobrado por medio de pago</h2>
+      ${mrow}
+      <h2 class="sec d">Facturado vs. no facturado</h2>
+      <div class="donut-wrap">
+        <div class="donut-box">${factDonut}<div class="donut-center"><div class="v d">${pctFacturado}%</div><div class="l">Facturado</div></div></div>
+        <div>${factLegend}</div>
       </div>
-      <h2 class="sec d">Pendientes para cerrar bien</h2>
-      <div class="al">
-        <div class="a ${d.facturasPend.length?'w':'o'}"><b>${d.facturasPend.length}</b><span>factura${d.facturasPend.length===1?'':'s'} pendiente${d.facturasPend.length===1?'':'s'}<br>${money(facturasPendMonto)}</span></div>
-        <div class="a ${d.cuentasCobrar.length?'r':'o'}"><b>${d.cuentasCobrar.length}</b><span>cuenta${d.cuentasCobrar.length===1?'':'s'} por cobrar<br>${money(cuentasCobrarMonto)}</span></div>
-        <div class="a ${d.cortesias.length?'w':'o'}"><b>${d.cortesias.length}</b><span>cortesía${d.cortesias.length===1?'':'s'}<br>consultas sin cobro</span></div>
-      </div>
-      <div class="note">Este reporte cuenta <b>tus propios pacientes</b> (igual criterio que tu pestaña Cierre) — el detalle consulta por consulta está en las páginas siguientes. ${d.cubiertas.length ? 'Si cubriste consultas de otra doctora en este periodo, eso se muestra aparte en la última página — no se incluye en estos totales ni en tu Cierre, pero sí aparece en tu Histórico.' : 'No cubriste pacientes de otras doctoras en este periodo — tu Histórico y este reporte deben coincidir.'}</div>
+      <h2 class="sec d">Qué se atendió · top ${d.topServicios.length||6}</h2>
+      ${xrow}
+      <div class="note">💡 Este reporte cuenta el <b>dinero recibido en el mes</b> (igual criterio que tu pestaña Cierre), no la fecha de la consulta. ${notaAdelanto}${notaCobertura}</div>
     </div>
     <div class="ft"><span>Agenda Canopy Pediatrics · Mediconsulting S.C. · uso interno</span><span>Página 1 de ${totalPaginas}</span></div>
   </div>`;
@@ -10646,10 +10757,13 @@ function htmlFlashReportProductividad(d){
     const filas = chunk.map((c,i)=>{
       const globalIdx = idx*ROWS_PER_PAGE + i + 1;
       const servicioTxt = c.servicio || '—';
+      const medioNombre = c.medioPago || (Number(c.montoPagado2||0)>0 ? c.medioPago2 : null);
       const medio = [c.medioPago, (Number(c.montoPagado2||0)>0 ? c.medioPago2 : null)].filter(Boolean).join(' + ') || '—';
       const pend = c.requiereFactura && !c.facturada;
       const monto = montoTotalPagado(c);
-      return `<div class="rw${i%2===1?' z':''}"><span class="n">${globalIdx}</span><span class="pc">${esc(c.paciente)}${pend?' <b style="font-size:8.5px;font-weight:800;background:#FDF1DC;color:#7A4D00;border:1px dashed #F0C36D;border-radius:7px;padding:1px 5px;margin-left:4px;white-space:nowrap;">🧾 factura</b>':''}</span><span class="sv">${esc(servicioTxt)}</span><span class="mut">${esc(medio)}</span><b class="mo">${money(monto)}</b></div>`;
+      const badgeFuera = c._fueraDePeriodo ? ` <b class="badge-fuera">📅 ${frepMesAbrev(c.fecha)}</b>` : '';
+      const badgeFactura = pend ? ' <b style="font-size:8.5px;font-weight:800;background:#FDF1DC;color:#7A4D00;border:1px dashed #F0C36D;border-radius:7px;padding:1px 5px;margin-left:4px;white-space:nowrap;">🧾 factura</b>' : '';
+      return `<div class="rw${i%2===1?' z':''}"><span class="n">${globalIdx}</span><span class="pc">${esc(c.paciente)}${badgeFuera}${badgeFactura}</span><span class="sv">${esc(servicioTxt)}</span><span class="mut">${frepIconoMedioPago(medioNombre)} ${esc(medio)}</span><b class="mo">${money(monto)}</b></div>`;
     }).join('');
     const esUltima = idx === detalleChunks.length-1;
     return `<div class="frep-page">
@@ -10662,7 +10776,7 @@ function htmlFlashReportProductividad(d){
         <div class="cols"><span></span><span>Paciente</span><span>Servicio(s)</span><span>Medio de pago</span><span class="r">Monto</span></div>
         ${filas}
       </div>
-      ${esUltima ? `<div class="tot"><span>Total de tus consultas del periodo · ${d.propias.length} consulta${d.propias.length===1?'':'s'}</span><b>${money(d.ingreso)}</b></div>` : ''}
+      ${esUltima ? `<div class="tot"><span>Total recibido en el periodo · ${d.propias.length} consulta${d.propias.length===1?'':'s'}${d.adelantadas.length?` (${d.adelantadas.length} de otro mes, pagada${d.adelantadas.length===1?'':'s'} por adelantado)`:''}</span><b>${money(d.ingreso)}</b></div>` : ''}
     </div>
     <div class="ft"><span>Agenda Canopy Pediatrics · Mediconsulting S.C. · uso interno</span><span>Página ${2+idx} de ${totalPaginas}</span></div>
   </div>`;
@@ -10687,7 +10801,35 @@ function htmlFlashReportProductividad(d){
   return estilos + `<div id="frep-root">${pag1}${paginasDetalle}${pagCubiertas}</div>`;
 }
 
-const PAGO_ICON_FR = { 'Efectivo':'💵', 'Tarjeta':'💳', 'Transferencia':'🏦' };
+function frepIconoMedioPago(nombre){
+  if(!nombre) return '💰';
+  const n = nombre.toLowerCase();
+  if(n.includes('efectivo')) return '💵';
+  if(n.includes('transfer')) return '🏦';
+  if(n.includes('cortes')) return '🎁';
+  if(n.includes('tarjeta') || n.includes('amex') || n.includes('visa') || n.includes('master')) return '💳';
+  return '💰';
+}
+// Torta en SVG puro (círculos con stroke-dasharray) — deliberadamente SIN gradientes CSS
+// ni conic-gradient: ese tipo de fondo fue lo que causó las líneas verticales del header
+// del flash report bajo html2canvas. Esto es seguro para el PDF.
+function frepDonutSVG(segmentos, opts){
+  opts = opts || {};
+  const size = opts.size || 140, sw = opts.sw || 20;
+  const R = (size/2) - sw/2 - 2, CX = size/2, CY = size/2;
+  const CIRC = 2*Math.PI*R;
+  const total = segmentos.reduce((s,x)=>s+(x.v||0),0) || 1;
+  let acc = 0;
+  const circulos = segmentos.filter(s=>s.v>0).map(s=>{
+    const frac = s.v/total;
+    const len = frac*CIRC;
+    const dasharray = `${len.toFixed(2)} ${(CIRC-len).toFixed(2)}`;
+    const dashoffset = (-acc).toFixed(2);
+    acc += len;
+    return `<circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="${s.color}" stroke-width="${sw}" stroke-dasharray="${dasharray}" stroke-dashoffset="${dashoffset}"/>`;
+  }).join('');
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="transform:rotate(-90deg);"><circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="#F3F5F9" stroke-width="${sw}"/>${circulos}</svg>`;
+}
 
 async function descargarFlashReportProductividad(){
   const doctora = docScope();
