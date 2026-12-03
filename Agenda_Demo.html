@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2026-12-02-187">
+<meta name="app-version" content="2026-12-03-188">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -469,6 +469,28 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
 .rol-sub{font-weight:500;font-size:11px;opacity:.75;}
 .hint-prestador{font-size:11px;color:var(--gray-600);margin-top:6px;}
 .label-dueno{font-size:10.5px;font-weight:700;color:#7D3C98;background:#F5F0FC;border:1px solid #D2B4DE;padding:2px 9px;border-radius:6px;white-space:nowrap;}
+/* ── Referidos (Socios B) — "Px referido" en la cita y pestaña de reporte ── */
+.sb-chip{font-size:10.5px;font-weight:700;color:#6B3FA0;background:#F3EEFC;border:1px solid #D9C7F0;padding:2px 9px;border-radius:6px;white-space:nowrap;}
+.sb-reveal{margin:-4px 0 12px;padding:10px 13px;background:#F8F5FC;border-left:3px solid #6B3FA0;border-radius:0 8px 8px 0;}
+.sb-reveal label{display:block;font-size:11px;font-weight:700;color:#6B3FA0;margin-bottom:5px;}
+.sb-kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;max-width:460px;}
+.sb-kpi{border:1px solid var(--gray-200);border-radius:10px;padding:10px 14px;}
+.sb-kpi .l{font-size:10px;font-weight:700;color:var(--gray-500);text-transform:uppercase;}
+.sb-kpi .v{font-family:inherit;font-weight:800;font-size:18px;color:var(--gray-800);margin-top:2px;}
+.sb-row{display:flex;align-items:center;gap:12px;border:1px solid var(--gray-200);border-radius:10px;padding:10px 14px;margin-bottom:8px;max-width:620px;}
+.sb-row-nm{flex:1;min-width:0;}
+.sb-row-nm .n{font-weight:700;font-size:13px;color:var(--gray-800);}
+.sb-row-nm .s{font-size:10.5px;color:var(--gray-500);}
+.sb-bar-bg{background:#EEF1F6;border-radius:5px;height:6px;margin-top:6px;overflow:hidden;}
+.sb-bar-fg{background:#6B3FA0;height:100%;border-radius:5px;}
+.sb-row-ct{flex:none;text-align:right;}
+.sb-row-ct .v{font-weight:800;font-size:16px;color:var(--gray-800);}
+.sb-row-ct .l{font-size:9.5px;color:var(--gray-400);text-transform:uppercase;}
+.sb-row-mo{flex:none;text-align:right;min-width:86px;}
+.sb-row-mo .v{font-weight:700;font-size:12.5px;color:#0E8F8F;}
+.sb-row-mo .l{font-size:9.5px;color:var(--gray-400);}
+.sb-gestion-row{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--gray-200);border-radius:8px;padding:7px 12px;margin-bottom:6px;max-width:460px;font-size:12.5px;}
+.sb-gestion-row label{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--gray-600);cursor:pointer;}
 .term-fila{display:flex;align-items:center;gap:8px;margin-top:5px;}
 .term-etq{font-size:10.5px;color:var(--gray-400);font-weight:700;letter-spacing:.3px;white-space:nowrap;}
 .term-sel{width:auto;flex:1;min-width:0;max-width:280px;padding:4px 8px;font-size:11.5px;font-weight:700;}
@@ -1182,6 +1204,7 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
     <button id="tab-cierre" onclick="cambiarSeccion('cierre')" title="Cierre"><span class="tab-ico" style="background:#20BF6B26;">📊</span><span class="tab-lbl">Cierre</span></button>
     <button id="tab-gastos" style="display:none;" onclick="cambiarSeccion('gastos')" title="Gastos"><span class="tab-ico" style="background:#EB4D4B26;">💸</span><span class="tab-lbl">Gastos</span></button>
     <button id="tab-dashboard" style="display:none;" onclick="cambiarSeccion('dashboard')" title="Dashboard"><span class="tab-ico" style="background:#4834D426;">📈</span><span class="tab-lbl">Dashb.</span></button>
+    <button id="tab-referidos" style="display:none;" onclick="cambiarSeccion('referidos')" title="Referidos"><span class="tab-ico" style="background:#6B3FA026;">📨</span><span class="tab-lbl">Referid.</span></button>
     <button id="tab-inventario" onclick="cambiarSeccion('inventario')" title="Inventario"><span class="tab-ico" style="background:#E67E2226;">📦</span><span class="tab-lbl">Invent.</span></button>
     <button id="tab-prm" onclick="cambiarSeccion('prm')" title="PRM"><span class="tab-ico" style="background:#E8439326;">🎯</span><span class="tab-lbl">PRM</span></button>
     <button id="tab-nomina" style="display:none;" onclick="cambiarSeccion('nomina')" title="Nómina"><span class="tab-ico" style="background:#22A6B326;">💼</span><span class="tab-lbl">Nómina</span></button>
@@ -1375,6 +1398,30 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
 
   </div>
 
+  <!-- ═══ Referidos (Socios B) ═══ -->
+  <div id="section-referidos" style="display:none">
+    <h1 style="font-size:20px;font-weight:900;color:var(--gray-800);margin:0 0 4px;">📨 Referidos — Socios B</h1>
+    <p style="font-size:12.5px;color:var(--gray-600);margin:0 0 16px;max-width:640px;">Pacientes referidos por socios B y el ingreso que generaron, por periodo.</p>
+
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px;">
+      <button class="btn btn-outline" style="padding:6px 12px;" onclick="refMoverMes(-1)">◀</button>
+      <input type="month" id="ref-mes-picker" onchange="refSeleccionarMes()">
+      <button class="btn btn-outline" style="padding:6px 12px;" onclick="refMoverMes(1)">▶</button>
+    </div>
+
+    <div class="sb-kpis" id="ref-kpis"></div>
+    <div id="ref-lista"></div>
+
+    <div style="margin-top:28px;padding-top:18px;border-top:1px solid var(--gray-200);">
+      <h2 style="font-size:14px;font-weight:800;color:var(--gray-800);margin:0 0 10px;">Catálogo de socios B</h2>
+      <div style="display:flex;gap:8px;margin-bottom:12px;max-width:460px;">
+        <input type="text" id="ref-nuevo-socio" placeholder="Nombre del médico" style="flex:1;padding:7px 10px;border:1px solid var(--gray-200);border-radius:6px;font-size:12.5px;">
+        <button class="btn btn-gold" style="padding:7px 14px;font-size:12px;" onclick="agregarSocioBDesdeForm()">+ Agregar</button>
+      </div>
+      <div id="ref-gestion-socios"></div>
+    </div>
+  </div>
+
   <!-- ═══ PRM ═══ -->
   <div id="section-inventario" style="display:none">
     <h1 style="font-size:20px;font-weight:900;color:var(--gray-800);margin:0 0 4px;">📦 Inventario de Vacunas</h1>
@@ -1502,6 +1549,14 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
       <div id="m-servicio-chips" style="margin-bottom:6px;"></div>
       <div class="campo-elegir-servicio" onclick="abrirSelectorServiciosCita()">+ Agregar servicio</div>
       <span class="field-error-msg">Falta elegir al menos un servicio</span>
+    </div>
+    <div class="form-group" style="display:flex;align-items:center;gap:8px;">
+      <input type="checkbox" id="m-px-referido" onchange="toggleReferidoForm()" style="width:auto;">
+      <label style="margin:0;" for="m-px-referido">Px referido (por un socio B)</label>
+    </div>
+    <div class="sb-reveal" id="m-referido-wrap" style="display:none;">
+      <label>¿Qué socio B lo refirió?</label>
+      <select id="m-referido-por" style="width:100%;"></select>
     </div>
     <div id="m-dinero-bloqueado-aviso" style="display:none;background:var(--gray-50);border:1px solid var(--gray-200);color:var(--gray-600);border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:11.5px;">🔒 Precio, descuento y cortesía los editan los médicos (recepción solo cuando es un paciente sin cita).</div>
     <div class="form-group" id="m-precio-desglose-wrap">
@@ -2172,7 +2227,7 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
 // Se cambia cada vez que se sube una versión nueva del archivo — es lo que
 // permite detectar cuándo hay una actualización disponible (ver más abajo,
 // revisarVersionNueva).
-const APP_VERSION = '2026-12-02-187';
+const APP_VERSION = '2026-12-03-188';
 // La etiqueta de versión va sin fondo: blanca mientras se ve el login (azul) y gris sobre el fondo claro de la app.
 function ajustarColorVersion(){
   const vf = document.getElementById('version-footer'), lg = document.getElementById('login-screen');
@@ -3103,6 +3158,7 @@ function citaDesdeDb(r){
     requiereFactura:!!r.requiere_factura, facturada:!!r.facturada, numeroFactura:r.numero_factura||null,
     terminalPago:r.terminal_pago||null, terminalPago2:r.terminal_pago_2||null, terminalPorServicio:r.terminal_por_servicio||null,
     transferenciaVerificada:!!r.transferencia_verificada,
+    referidoPor:r.referido_por||null,
     deleted:!!r.deleted, deletedAt:r.deleted_at, deletedBy:r.deleted_by
   };
 }
@@ -3118,6 +3174,7 @@ function citaHaciaDb(c){
     requiere_factura:!!c.requiereFactura, facturada:!!c.facturada, numero_factura:c.numeroFactura||null,
     terminal_pago:c.terminalPago||null, terminal_pago_2:c.terminalPago2||null, terminal_por_servicio:c.terminalPorServicio||null,
     transferencia_verificada:!!c.transferenciaVerificada,
+    referido_por:c.referidoPor||null,
     deleted:!!c.deleted, deleted_at:c.deletedAt||null, deleted_by:c.deletedBy||null, cancelada_por:c.canceladaPor||null
   };
 }
@@ -3269,6 +3326,127 @@ async function cargarCatalogoServicios(){
   const { data, error } = await sb.from('catalogo_servicios').select('id,categoria,nombre,precio,activo,terminal_preferida,es_vacuna,es_producto,es_prueba,es_urgencia_referida,monto_prestador_referido');
   if(error){ console.error('Error cargando catálogo de servicios:', error); CATALOGO_SERVICIOS = []; return; }
   CATALOGO_SERVICIOS = data||[];
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// REFERIDOS — Socios B. Médicos externos que refieren pacientes a Canopy
+// (no son necesariamente usuarias/os del sistema). Catálogo propio,
+// administrable solo por admin, y campo opcional "referido_por" en la cita.
+// ═══════════════════════════════════════════════════════════════════════════
+let SOCIOS_B = []; // [{id, nombre, activo}]
+
+function socioBDesdeDb(r){ return { id:r.id, nombre:r.nombre, activo:r.activo!==false }; }
+
+async function cargarCatalogoSociosB(){
+  const { data, error } = await sb.from('catalogo_socios_b').select('id,nombre,activo').order('nombre', { ascending:true });
+  if(error){ console.error('Error cargando socios B:', error); SOCIOS_B = []; return; }
+  SOCIOS_B = (data||[]).map(socioBDesdeDb);
+}
+
+async function agregarSocioB(nombre){
+  nombre = (nombre||'').trim();
+  if(!nombre) return;
+  const { error } = await sb.from('catalogo_socios_b').insert({ nombre, creado_por: (typeof currentUser!=='undefined' && currentUser) ? currentUser.nombre : null });
+  if(error){ toast('⚠ No se pudo agregar: '+error.message); return; }
+  await cargarCatalogoSociosB();
+  poblarSelectReferido();
+  if(document.getElementById('section-referidos').style.display!=='none') renderReferidos();
+  toast('✓ Socio B agregado');
+}
+
+async function toggleActivoSocioB(id, activo){
+  const { error } = await sb.from('catalogo_socios_b').update({ activo }).eq('id', id);
+  if(error){ toast('⚠ No se pudo actualizar: '+error.message); return; }
+  await cargarCatalogoSociosB();
+  poblarSelectReferido();
+  if(document.getElementById('section-referidos').style.display!=='none') renderReferidos();
+}
+
+function refMoney(n){ return '$' + Number(n||0).toLocaleString('es-MX',{minimumFractionDigits:2, maximumFractionDigits:2}); }
+
+let refMes = null; // 'YYYY-MM' — se fija a la abrir la pestaña
+function refPeriodoActual(){
+  if(!refMes) refMes = fechaLocalISO(new Date()).slice(0,7);
+  const [y,m] = refMes.split('-').map(Number);
+  const desde = refMes+'-01';
+  const ultimoDia = new Date(y, m, 0).getDate();
+  const hasta = refMes+'-'+String(ultimoDia).padStart(2,'0');
+  return { desde, hasta };
+}
+function refMoverMes(delta){
+  let [y,m] = (refMes || fechaLocalISO(new Date()).slice(0,7)).split('-').map(Number);
+  m += delta;
+  if(m>12){m=1;y++;} if(m<1){m=12;y--;}
+  refMes = y+'-'+String(m).padStart(2,'0');
+  const picker = document.getElementById('ref-mes-picker');
+  if(picker) picker.value = refMes;
+  renderReferidos();
+}
+function refSeleccionarMes(){
+  const v = document.getElementById('ref-mes-picker').value;
+  if(!v) return;
+  refMes = v;
+  renderReferidos();
+}
+
+async function abrirReferidos(){
+  if(!puedeUsarReferidos()) return;
+  await cargarCatalogoSociosB();
+  if(!refMes) refMes = fechaLocalISO(new Date()).slice(0,7);
+  document.getElementById('ref-mes-picker').value = refMes;
+  renderReferidos();
+}
+
+function puedeUsarReferidos(){ return !!(currentUser && currentUser.esAdmin); }
+
+// Nota: se cuenta por fecha DE LA CITA (no fecha de pago) y el dinero recibido
+// a la fecha de consulta — mismo criterio que la mayoría de las vistas de la
+// app fuera de Cierre/Flash report. Si Dani prefiere base de pago, se ajusta igual
+// que se hizo en Cierre/Dashboard.
+function renderReferidos(){
+  const { desde, hasta } = refPeriodoActual();
+  const activas = citas.filter(c => !c.deleted && !c.cancelada && c.referidoPor && c.fecha>=desde && c.fecha<=hasta);
+  const porSocio = {};
+  activas.forEach(c=>{
+    const k = c.referidoPor;
+    if(!porSocio[k]) porSocio[k] = { nombre:k, n:0, monto:0 };
+    porSocio[k].n++;
+    porSocio[k].monto += montoTotalPagado(c);
+  });
+  const filas = Object.values(porSocio).sort((a,b)=>b.n-a.n);
+  const totalPx = activas.length;
+  const totalMonto = filas.reduce((s,f)=>s+f.monto,0);
+  const maxN = Math.max(1, ...filas.map(f=>f.n));
+
+  document.getElementById('ref-kpis').innerHTML = `
+    <div class="sb-kpi"><div class="l">Pacientes referidos</div><div class="v">${totalPx}</div></div>
+    <div class="sb-kpi"><div class="l">Ingreso generado</div><div class="v">${refMoney(totalMonto)}</div></div>`;
+
+  document.getElementById('ref-lista').innerHTML = filas.length ? filas.map(f=>`
+    <div class="sb-row">
+      <div class="sb-row-nm"><div class="n">${esc(f.nombre)}</div><div class="s">${f.n} paciente${f.n===1?'':'s'} referido${f.n===1?'':'s'}</div>
+        <div class="sb-bar-bg"><div class="sb-bar-fg" style="width:${Math.round(f.n/maxN*100)}%"></div></div></div>
+      <div class="sb-row-ct"><div class="v">${f.n}</div><div class="l">px</div></div>
+      <div class="sb-row-mo"><div class="v">${refMoney(f.monto)}</div><div class="l">recibido</div></div>
+    </div>`).join('') : `<div class="empty-state"><div class="ico">📭</div>Sin pacientes referidos en este periodo</div>`;
+
+  renderGestionSociosB();
+}
+
+function renderGestionSociosB(){
+  const cont = document.getElementById('ref-gestion-socios');
+  if(!cont) return;
+  cont.innerHTML = SOCIOS_B.length ? SOCIOS_B.map(s=>`
+    <div class="sb-gestion-row">
+      <span>${esc(s.nombre)}</span>
+      <label><input type="checkbox" ${s.activo?'checked':''} onchange="toggleActivoSocioB(${s.id}, this.checked)"> activo</label>
+    </div>`).join('') : `<div style="font-size:11.5px;color:var(--gray-500);">Aún no hay socios B registrados — agrega el primero arriba.</div>`;
+}
+
+function agregarSocioBDesdeForm(){
+  const input = document.getElementById('ref-nuevo-socio');
+  agregarSocioB(input.value);
+  input.value = '';
 }
 // ═══════════════════════════════════════════════════════════════════════════
 // INVENTARIO DE VACUNAS — existencias por lote, caducidad y pronóstico de
@@ -4314,6 +4492,7 @@ function initSelects(){
   // a una doctora EN CONCRETO (ej. Derma → siempre Dra. Blanca Campos, sin importar quién atienda).
   const servT = document.getElementById('servicio-terminal-preferida');
   if(servT) servT.innerHTML = `<option value="">Sin preferencia — se elige cada vez</option><option value="doctora">Terminal de la doctora dueña</option><option value="canopy">Canopy Pediatrics</option>`;
+  poblarSelectReferido();
   DOCTORAS.forEach(d=>{
     filD.innerHTML += `<option value="${esc(d)}">${esc(d)}</option>`;
     modD.innerHTML += `<option value="${esc(d)}">${esc(d)}</option>`;
@@ -4434,7 +4613,7 @@ function render(){
           </div>
           <div class="cita-linea2">
             <span class="cita-servicio">${esc(c.servicio)}</span>
-            <span class="cita-doctora" style="background:${COLOR_DOCTORA[agendaDe(c)]?COLOR_DOCTORA[agendaDe(c)]+'22':'var(--gold-bg)'};color:${COLOR_DOCTORA[agendaDe(c)]||'var(--gold)'};border-color:${COLOR_DOCTORA[agendaDe(c)]?COLOR_DOCTORA[agendaDe(c)]+'55':'var(--gold-border)'}">${esc(agendaDe(c))}</span>${esReferida(c)?`<span class="label-dueno">🩺 Paciente de ${esc(c.doctora)}</span>`:''}
+            <span class="cita-doctora" style="background:${COLOR_DOCTORA[agendaDe(c)]?COLOR_DOCTORA[agendaDe(c)]+'22':'var(--gold-bg)'};color:${COLOR_DOCTORA[agendaDe(c)]||'var(--gold)'};border-color:${COLOR_DOCTORA[agendaDe(c)]?COLOR_DOCTORA[agendaDe(c)]+'55':'var(--gold-border)'}">${esc(agendaDe(c))}</span>${esReferida(c)?`<span class="label-dueno">🩺 Paciente de ${esc(c.doctora)}</span>`:''}${c.referidoPor?`<span class="sb-chip" title="Refiere: ${esc(c.referidoPor)}">↩ Refiere: ${esc(c.referidoPor)}</span>`:''}
           </div>
           ${(c.sinCita||c.cancelada||c.noLlego||c.pagado)?`<div class="cita-badges-extra">
           ${c.sinCita?'<span style="font-size:10.5px;font-weight:700;color:#1B5C9E;background:#EEF5FC;border:1px solid #BDD5F0;padding:3px 9px;border-radius:6px;">🚶 Sin cita</span>':''}
@@ -6290,6 +6469,10 @@ function abrirModal(id, sinCita){
     document.getElementById('m-requiere-factura-wrap').style.display = c.pagado ? '' : 'none';
     document.getElementById('m-requiere-factura').checked = !!c.requiereFactura;
     document.getElementById('m-notas').value = c.notas||'';
+    poblarSelectReferido();
+    document.getElementById('m-px-referido').checked = !!c.referidoPor;
+    document.getElementById('m-referido-wrap').style.display = c.referidoPor ? '' : 'none';
+    document.getElementById('m-referido-por').value = c.referidoPor || '';
     aplicarBloqueoDinero(puedeEditarDinero(!!c.sinCita, c.doctora));
     const btnCancelar = document.getElementById('btn-cancelar-cita-modal');
     btnCancelar.style.display = c.cancelada ? 'none' : '';
@@ -6317,6 +6500,10 @@ function abrirModal(id, sinCita){
     document.getElementById('m-requiere-factura-wrap').style.display = 'none';
     document.getElementById('m-requiere-factura').checked = false;
     document.getElementById('m-notas').value = nuevaEsSinCita ? 'Paciente sin cita — llegó directo a recepción' : '';
+    poblarSelectReferido();
+    document.getElementById('m-px-referido').checked = false;
+    document.getElementById('m-referido-wrap').style.display = 'none';
+    document.getElementById('m-referido-por').value = '';
     aplicarBloqueoDinero(puedeEditarDinero(nuevaEsSinCita));
     document.getElementById('btn-cancelar-cita-modal').style.display = 'none';
   }
@@ -6360,6 +6547,19 @@ function calcularMontoFinal(precio, descuentoPct, cortesia){
 }
 
 let dineroEditablePermitido = true;
+
+function toggleReferidoForm(){
+  const marcado = document.getElementById('m-px-referido').checked;
+  document.getElementById('m-referido-wrap').style.display = marcado ? '' : 'none';
+}
+function poblarSelectReferido(){
+  const sel = document.getElementById('m-referido-por');
+  if(!sel) return;
+  const actual = sel.value;
+  sel.innerHTML = '<option value="">Seleccionar…</option>' +
+    SOCIOS_B.filter(s=>s.activo).map(s=>`<option value="${esc(s.nombre)}">${esc(s.nombre)}</option>`).join('');
+  if(actual) sel.value = actual;
+}
 
 function toggleCortesiaForm(){
   const esCortesia = document.getElementById('m-cortesia').checked;
@@ -6493,6 +6693,8 @@ function guardarCita(omitirAvisoPrestador){
   const cortesia = document.getElementById('m-cortesia').checked;
   const requiereFactura = document.getElementById('m-requiere-factura').checked;
   const notas = document.getElementById('m-notas').value.trim();
+  const pxReferido = document.getElementById('m-px-referido').checked;
+  const referidoPor = pxReferido ? (document.getElementById('m-referido-por').value || null) : null;
 
   limpiarErroresForm();
   const faltantes = [];
@@ -6503,6 +6705,10 @@ function guardarCita(omitirAvisoPrestador){
   if(!servicio){document.getElementById('fg-servicio').classList.add('field-error');faltantes.push('Servicio');}
   if(faltantes.length){
     toast('⚠ Falta: '+faltantes.join(', '));
+    return;
+  }
+  if(pxReferido && !referidoPor){
+    toast('⚠ Selecciona qué socio B refirió al paciente (o desmarca "Px referido")');
     return;
   }
   // Enfermería solo aplica vacunas — se bloquea aquí como último candado,
@@ -6544,7 +6750,7 @@ function guardarCita(omitirAvisoPrestador){
       const mensaje = conflicto.tipo==='cita'
         ? `${esc(quienAtiende)} ya tiene una cita a esa hora con <strong>${esc(conflicto.detalle)}</strong>. Esta nueva cita quedará empalmada con la existente.`
         : `${esc(quienAtiende)} tiene un bloqueo en ese horario: <strong>${esc(conflicto.detalle)}</strong>. La cita quedará agendada sobre ese bloqueo.`;
-      mostrarConfirm({etiqueta:'⚠ Conflicto de horario', titulo:'¿Agendar de todas formas?', mensaje, textoConfirmar:'Sí, agendar', icono:'🗓️'}, ()=>guardarCitaFinal({fecha,hora,duracionMin,doctora,prestador,terminalPorServicio,quedoComoPrestador,nombreTutor,paciente,tel,email,servicio,precio,precioDesglose,descuentoPct,cortesia,requiereFactura,notas}));
+      mostrarConfirm({etiqueta:'⚠ Conflicto de horario', titulo:'¿Agendar de todas formas?', mensaje, textoConfirmar:'Sí, agendar', icono:'🗓️'}, ()=>guardarCitaFinal({fecha,hora,duracionMin,doctora,prestador,terminalPorServicio,quedoComoPrestador,nombreTutor,paciente,tel,email,servicio,precio,precioDesglose,descuentoPct,cortesia,requiereFactura,notas,referidoPor}));
       return;
     }
   }
@@ -6557,19 +6763,19 @@ function guardarCita(omitirAvisoPrestador){
     const mensaje = (bloques && bloques.length)
       ? `${esc(quienAtiende)} labora de <strong>${bloques.map(b=>b.inicio+' a '+b.fin).join(', y de ')}</strong> ese día. La hora elegida queda fuera de su horario.`
       : `${esc(quienAtiende)} no tiene horario configurado ese día.`;
-    mostrarConfirm({etiqueta:'⚠ Fuera de horario', titulo:'¿Agendar de todas formas?', mensaje, textoConfirmar:'Sí, agendar', icono:'🕐'}, ()=>guardarCitaFinal({fecha,hora,duracionMin,doctora,prestador,terminalPorServicio,quedoComoPrestador,nombreTutor,paciente,tel,email,servicio,precio,precioDesglose,descuentoPct,cortesia,requiereFactura,notas}));
+    mostrarConfirm({etiqueta:'⚠ Fuera de horario', titulo:'¿Agendar de todas formas?', mensaje, textoConfirmar:'Sí, agendar', icono:'🕐'}, ()=>guardarCitaFinal({fecha,hora,duracionMin,doctora,prestador,terminalPorServicio,quedoComoPrestador,nombreTutor,paciente,tel,email,servicio,precio,precioDesglose,descuentoPct,cortesia,requiereFactura,notas,referidoPor}));
     return;
   }
 
-  guardarCitaFinal({fecha,hora,duracionMin,doctora,prestador,terminalPorServicio,quedoComoPrestador,nombreTutor,paciente,tel,email,servicio,precio,precioDesglose,descuentoPct,cortesia,requiereFactura,notas});
+  guardarCitaFinal({fecha,hora,duracionMin,doctora,prestador,terminalPorServicio,quedoComoPrestador,nombreTutor,paciente,tel,email,servicio,precio,precioDesglose,descuentoPct,cortesia,requiereFactura,notas,referidoPor});
 }
 
 async function guardarCitaFinal(datos){
-  const {fecha,hora,duracionMin,doctora,prestador,terminalPorServicio,quedoComoPrestador,nombreTutor,paciente,tel,email,servicio,precio,precioDesglose,descuentoPct,cortesia,requiereFactura,notas} = datos;
+  const {fecha,hora,duracionMin,doctora,prestador,terminalPorServicio,quedoComoPrestador,nombreTutor,paciente,tel,email,servicio,precio,precioDesglose,descuentoPct,cortesia,requiereFactura,notas,referidoPor} = datos;
   let citaGuardada;
   if(modalEditId){
     const c = citas.find(x=>x.id===modalEditId);
-    Object.assign(c,{fecha,hora,duracionMin,doctora,prestador,nombreTutor,paciente,tel,email,servicio,precio,precioDesglose,descuentoPct,cortesia,notas});
+    Object.assign(c,{fecha,hora,duracionMin,doctora,prestador,nombreTutor,paciente,tel,email,servicio,precio,precioDesglose,descuentoPct,cortesia,notas,referidoPor});
     if(!c.pagado) c.terminalPorServicio = terminalPorServicio;
     if(c.pagado) c.requiereFactura = requiereFactura;
     // Si la cita ya se había procesado (aunque quedara pendiente o parcial), el
@@ -6583,7 +6789,7 @@ async function guardarCitaFinal(datos){
     citaGuardada = c;
     toast(quedoComoPrestador ? '✓ Cita actualizada · quedaste como prestador del servicio' : '✓ Cita actualizada');
   }else{
-    const nueva = {id:Date.now(),fecha,hora,duracionMin,doctora,prestador,nombreTutor,paciente,tel,email,servicio,precio,precioDesglose,descuentoPct,cortesia,notas,estado:nuevaEsSinCita?'llego':'agendado',sinCita:nuevaEsSinCita,cancelada:false,noLlego:false,pagado:false,montoPagado:0,medioPago:'',montoPagado2:null,medioPago2:null,saldoPendiente:0,requiereFactura:false,facturada:false,numeroFactura:null,terminalPago:null,terminalPago2:null,terminalPorServicio:terminalPorServicio};
+    const nueva = {id:Date.now(),fecha,hora,duracionMin,doctora,prestador,nombreTutor,paciente,tel,email,servicio,precio,precioDesglose,descuentoPct,cortesia,notas,referidoPor,estado:nuevaEsSinCita?'llego':'agendado',sinCita:nuevaEsSinCita,cancelada:false,noLlego:false,pagado:false,montoPagado:0,medioPago:'',montoPagado2:null,medioPago2:null,saldoPendiente:0,requiereFactura:false,facturada:false,numeroFactura:null,terminalPago:null,terminalPago2:null,terminalPorServicio:terminalPorServicio};
     citas.push(nueva);
     citaGuardada = nueva;
     toast('✓ Cita agendada');
@@ -7356,10 +7562,13 @@ function cambiarSeccion(sec){
   document.getElementById('section-faqs').style.display = sec==='faqs' ? '' : 'none';
   document.getElementById('tab-gastos').classList.toggle('active', sec==='gastos');
   document.getElementById('tab-dashboard').classList.toggle('active', sec==='dashboard');
+  document.getElementById('tab-referidos').classList.toggle('active', sec==='referidos');
   document.getElementById('section-gastos').style.display = sec==='gastos' ? '' : 'none';
   document.getElementById('section-dashboard').style.display = sec==='dashboard' ? '' : 'none';
+  document.getElementById('section-referidos').style.display = sec==='referidos' ? '' : 'none';
   if(sec==='gastos' && window.GD) GD.abrirGastos();
   if(sec==='dashboard' && window.GD) GD.abrirDashboard();
+  if(sec==='referidos') abrirReferidos();
   if(sec==='directorio') renderDirectorio();
   if(sec==='cierre') renderCierre();
   if(sec==='historico') renderHistorico();
@@ -9330,7 +9539,7 @@ async function iniciarAppDespuesDeLogin(){
   DOCTORAS = (perfilesDoctoras||[]).map(p=>p.nombre).sort((a,b)=>a.localeCompare(b,'es'));
   DOCTORAS.forEach(d=>COLOR_DOCTORA[d]=colorParaDoctora(d));
 
-  await Promise.all([ cargarCitas(), cargarHorarios(), cargarBloqueos(), cargarGestiones(), cargarCatalogoServicios(), cargarPagosEntreMedicos() ]);
+  await Promise.all([ cargarCitas(), cargarHorarios(), cargarBloqueos(), cargarGestiones(), cargarCatalogoServicios(), cargarPagosEntreMedicos(), cargarCatalogoSociosB() ]);
   avisarPagosPendientesDeVer();
   setTimeout(avisarGoogleCalendarVencido, 1500);
   registrarAccesoApp();
@@ -9352,6 +9561,7 @@ async function iniciarAppDespuesDeLogin(){
   document.getElementById('btn-auditoria-header').style.display = (currentUser.esAdmin || currentUser.puedeServicios) ? '' : 'none';
   document.getElementById('btn-servicios-header').style.display = (currentUser.esAdmin || currentUser.puedeServicios) ? '' : 'none';
   document.getElementById('tab-nomina').style.display = currentUser.esAdmin ? '' : 'none';
+  document.getElementById('tab-referidos').style.display = currentUser.esAdmin ? '' : 'none';
   if(window.GD) GD.aplicarPermisos();   // Gastos y Dashboard: administración y doctoras (cada doctora, solo lo suyo)
 
   initSelects();
