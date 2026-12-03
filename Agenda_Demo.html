@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2026-12-03-191">
+<meta name="app-version" content="2026-12-03-192">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -2232,7 +2232,7 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
 // Se cambia cada vez que se sube una versión nueva del archivo — es lo que
 // permite detectar cuándo hay una actualización disponible (ver más abajo,
 // revisarVersionNueva).
-const APP_VERSION = '2026-12-03-191';
+const APP_VERSION = '2026-12-03-192';
 // La etiqueta de versión va sin fondo: blanca mientras se ve el login (azul) y gris sobre el fondo claro de la app.
 function ajustarColorVersion(){
   const vf = document.getElementById('version-footer'), lg = document.getElementById('login-screen');
@@ -4619,7 +4619,7 @@ function render(){
           </div>
           <div class="cita-linea2">
             <span class="cita-servicio">${esc(c.servicio)}</span>
-            <span class="cita-doctora" style="background:${COLOR_DOCTORA[agendaDe(c)]?COLOR_DOCTORA[agendaDe(c)]+'22':'var(--gold-bg)'};color:${COLOR_DOCTORA[agendaDe(c)]||'var(--gold)'};border-color:${COLOR_DOCTORA[agendaDe(c)]?COLOR_DOCTORA[agendaDe(c)]+'55':'var(--gold-border)'}">${esc(agendaDe(c))}</span>${esReferida(c)?`<span class="label-dueno">🩺 Paciente de ${esc(c.doctora)}</span>`:''}${c.referidoPor?`<span class="sb-chip" title="Refiere: ${esc(c.referidoPor)}">↩ Refiere: ${esc(c.referidoPor)}</span>`:''}
+            <span class="cita-doctora" style="background:${COLOR_DOCTORA[agendaDe(c)]?COLOR_DOCTORA[agendaDe(c)]+'22':'var(--gold-bg)'};color:${COLOR_DOCTORA[agendaDe(c)]||'var(--gold)'};border-color:${COLOR_DOCTORA[agendaDe(c)]?COLOR_DOCTORA[agendaDe(c)]+'55':'var(--gold-border)'}">${esc(agendaDe(c))}</span>${esReferida(c)?`<span class="label-dueno">🩺 Paciente de ${esc(c.doctora)}</span>`:''}${c.referidoPor?`<span class="sb-chip" title="${esc(c.doctora)} refiere a ${esc(c.referidoPor)}">↩ ${esc(c.doctora)} refiere a ${esc(c.referidoPor)}</span>`:''}
           </div>
           ${(c.sinCita||c.cancelada||c.noLlego||c.pagado)?`<div class="cita-badges-extra">
           ${c.sinCita?'<span style="font-size:10.5px;font-weight:700;color:#1B5C9E;background:#EEF5FC;border:1px solid #BDD5F0;padding:3px 9px;border-radius:6px;">🚶 Sin cita</span>':''}
