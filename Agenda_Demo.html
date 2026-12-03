@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2026-12-03-192">
+<meta name="app-version" content="2026-12-03-193">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -1370,6 +1370,15 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
         <span class="hist-filter-fmt">&nbsp;</span>
       </div>
       <div class="form-group" style="margin:0;">
+        <label class="hist-filter-label">Tipo de socio</label>
+        <select id="hist-tipo-socio" onchange="renderHistorico()">
+          <option value="">Todos</option>
+          <option value="A">Socio A</option>
+          <option value="B">Socio B</option>
+        </select>
+        <span class="hist-filter-fmt">&nbsp;</span>
+      </div>
+      <div class="form-group" style="margin:0;">
         <label class="hist-filter-label">Servicio</label>
         <select id="hist-servicio" onchange="renderHistorico()"></select>
         <span class="hist-filter-fmt">&nbsp;</span>
@@ -2232,7 +2241,7 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
 // Se cambia cada vez que se sube una versión nueva del archivo — es lo que
 // permite detectar cuándo hay una actualización disponible (ver más abajo,
 // revisarVersionNueva).
-const APP_VERSION = '2026-12-03-192';
+const APP_VERSION = '2026-12-03-193';
 // La etiqueta de versión va sin fondo: blanca mientras se ve el login (azul) y gris sobre el fondo claro de la app.
 function ajustarColorVersion(){
   const vf = document.getElementById('version-footer'), lg = document.getElementById('login-screen');
@@ -3342,6 +3351,21 @@ async function cargarCatalogoServicios(){
 let SOCIOS_B = []; // [{id, nombre, activo}]
 
 function socioBDesdeDb(r){ return { id:r.id, nombre:r.nombre, activo:r.activo!==false }; }
+
+// Socios A: lista fija (confirmada con Dani) — cualquier otra doctora activa
+// se considera Socio B. Se usa para el filtro/columna "Tipo de socio" en Histórico.
+const SOCIOS_A_NOMBRES = ['Dr. Octavio Rodriguez','Dra. Gabriela Chacon','Dra. Inés Alvarez','Dra. Irene Botas','Dra. Mabel Peinado','Dra. Martha Sandoval','Dra. Olivia Ortiz'];
+function tipoSocio(nombreDoctora){
+  if(!nombreDoctora) return null;
+  if(!DOCTORAS.includes(nombreDoctora)) return null; // no es una doctora (ej. Enfermería)
+  return SOCIOS_A_NOMBRES.includes(nombreDoctora) ? 'A' : 'B';
+}
+function bTipoSocio(nombreDoctora){
+  const t = tipoSocio(nombreDoctora);
+  if(!t) return '<span style="color:var(--gray-300);">—</span>';
+  const color = t==='A' ? '#1B3A6B' : '#6B3FA0';
+  return `<span class="badge" style="background:${color}18;color:${color};border:1px solid ${color}55;">Socio ${t}</span>`;
+}
 
 async function cargarCatalogoSociosB(){
   const { data, error } = await sb.from('catalogo_socios_b').select('id,nombre,activo').order('nombre', { ascending:true });
@@ -8457,6 +8481,7 @@ function getFiltradoHistorico(){
   const hasta = document.getElementById('hist-hasta').value;
   const filDoc = esRecepcion ? document.getElementById('hist-doctora').value : sesionActual;
   const filTrat = document.getElementById('hist-tratante').value;
+  const filTipoSocio = document.getElementById('hist-tipo-socio').value;
   const filServ = document.getElementById('hist-servicio').value;
   const filPac = document.getElementById('hist-paciente').value.trim().toLowerCase();
   const soloFacturasPendientes = document.getElementById('hist-solo-facturas-pendientes').checked;
@@ -8477,6 +8502,7 @@ function getFiltradoHistorico(){
   if(hasta) filtrado = filtrado.filter(c=>c.fecha<=hasta);
   if(filDoc) filtrado = filtrado.filter(c=>c.doctora===filDoc || (!esRecepcion && c.prestador===filDoc));
   if(filTrat) filtrado = filtrado.filter(c=>agendaDe(c)===filTrat);
+  if(filTipoSocio) filtrado = filtrado.filter(c=>tipoSocio(c.doctora)===filTipoSocio);
   if(filServ) filtrado = filtrado.filter(c=>c.servicio && c.servicio.split(' + ').map(s=>s.trim()).includes(filServ));
   if(filPac) filtrado = filtrado.filter(c=>c.paciente.toLowerCase().includes(filPac) || (c.nombreTutor||'').toLowerCase().includes(filPac));
   if(soloFacturasPendientes) filtrado = filtrado.filter(c=>c.requiereFactura && !c.facturada);
@@ -8814,6 +8840,7 @@ function renderHistorico(){
       <td>${fmtDDMMYYYY(c.fecha)}</td>
       <td>${c.hora}</td>
       <td>${bDoctora(c.doctora)}</td>
+      <td>${bTipoSocio(c.doctora)}</td>
       <td>${esReferida(c) ? bDoctora(c.prestador) : '<span style="color:var(--gray-300);">—</span>'}</td>
       <td><strong>${esc(c.paciente)}</strong>${c.sinCita?' <span style="font-size:10px;color:var(--gray-400)">(sin cita)</span>':''}${c.nombreTutor?`<br><span style="font-size:10.5px;font-weight:500;color:var(--gray-400);">tutor: ${esc(c.nombreTutor)}</span>`:''}</td>
       <td>${esc(c.servicio)}</td>
@@ -8828,7 +8855,7 @@ function renderHistorico(){
       </td>
     </tr>`).join('');
   tablaEl.innerHTML = `<div style="overflow-x:auto"><table class="tx-table"><thead><tr>
-      <th>Fecha</th><th>Hora</th><th>Dra./Dr.</th><th>Prestador</th>
+      <th>Fecha</th><th>Hora</th><th>Dra./Dr.</th><th>Tipo</th><th>Prestador</th>
       <th>Paciente</th><th>Servicio</th><th>Medio de pago</th><th>Monto</th><th>Factura</th><th>Saldo</th><th></th>
     </tr></thead>
     <tbody>${rows}</tbody>
@@ -8853,11 +8880,12 @@ function exportarExcelHistorico(){
   }
 
   // Hoja 1: Citas
-  const txData=[['Fecha','Hora','Dra./Dr. (dueño)','Prestador','Paciente','Tutor','Servicio','Medio de pago','Terminal','Monto','Factura','Sin cita','Notas']];
+  const txData=[['Fecha','Hora','Dra./Dr. (dueño)','Tipo de socio','Prestador','Paciente','Tutor','Servicio','Medio de pago','Terminal','Monto','Factura','Sin cita','Notas']];
   [...filtrado].sort((a,b)=>(a.fecha+a.hora).localeCompare(b.fecha+b.hora)).forEach(c=>{
     const terminalTexto = [c.terminalPago, c.terminalPago2].filter(Boolean).join(' + ');
     const facturaTexto = !c.requiereFactura ? '' : (c.facturada ? 'Facturada'+(c.numeroFactura?' - '+c.numeroFactura:'') : 'Pendiente');
-    txData.push([fmtDDMMYYYY(c.fecha),c.hora,c.doctora,c.prestador||'',c.paciente,c.nombreTutor||'',c.servicio,medioPagoTexto(c),terminalTexto,montoTotalPagado(c),facturaTexto,c.sinCita?'Sí':'No',c.notas||'']);
+    const tipoSocioTexto = tipoSocio(c.doctora) ? 'Socio '+tipoSocio(c.doctora) : '';
+    txData.push([fmtDDMMYYYY(c.fecha),c.hora,c.doctora,tipoSocioTexto,c.prestador||'',c.paciente,c.nombreTutor||'',c.servicio,medioPagoTexto(c),terminalTexto,montoTotalPagado(c),facturaTexto,c.sinCita?'Sí':'No',c.notas||'']);
   });
   const wsTx=XLSX.utils.aoa_to_sheet(txData);
   wsTx['!cols']=[{wch:12},{wch:8},{wch:22},{wch:22},{wch:26},{wch:26},{wch:26},{wch:16},{wch:16},{wch:12},{wch:12},{wch:10},{wch:28}];
