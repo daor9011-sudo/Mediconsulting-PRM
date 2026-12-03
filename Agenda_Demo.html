@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2026-12-03-190">
+<meta name="app-version" content="2026-12-03-191">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -1406,7 +1406,7 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
   <!-- ═══ Referidos (Socios B) ═══ -->
   <div id="section-referidos" style="display:none">
     <h1 style="font-size:20px;font-weight:900;color:var(--gray-800);margin:0 0 4px;">📨 Referidos a Socios B</h1>
-    <p style="font-size:12.5px;color:var(--gray-600);margin:0 0 16px;max-width:640px;">Cuántos pacientes refirió cada socio A a un socio B, y el ingreso que generaron esas consultas, por periodo.</p>
+    <p style="font-size:12.5px;color:var(--gray-600);margin:0 0 16px;max-width:640px;">A cuántos pacientes se refirió cada socio B, y el ingreso que generaron esas consultas, por periodo.</p>
 
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px;">
       <button class="btn btn-outline" style="padding:6px 12px;" onclick="refMoverMes(-1)">◀</button>
@@ -1416,6 +1416,15 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
 
     <div class="sb-kpis" id="ref-kpis"></div>
     <div id="ref-lista"></div>
+
+    <div style="margin-top:28px;padding-top:18px;border-top:1px solid var(--gray-200);">
+      <h2 style="font-size:14px;font-weight:800;color:var(--gray-800);margin:0 0 10px;">Catálogo de socios B</h2>
+      <div style="display:flex;gap:8px;margin-bottom:12px;max-width:460px;">
+        <input type="text" id="ref-nuevo-socio" placeholder="Nombre del médico" style="flex:1;padding:7px 10px;border:1px solid var(--gray-200);border-radius:6px;font-size:12.5px;">
+        <button class="btn btn-gold" style="padding:7px 14px;font-size:12px;" onclick="agregarSocioBDesdeForm()">+ Agregar</button>
+      </div>
+      <div id="ref-gestion-socios"></div>
+    </div>
   </div>
 
   <!-- ═══ PRM ═══ -->
@@ -1548,10 +1557,10 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
     </div>
     <div class="form-group" style="display:flex;align-items:center;gap:8px;">
       <input type="checkbox" id="m-px-referido" onchange="toggleReferidoForm()" style="width:auto;">
-      <label style="margin:0;" for="m-px-referido">Px referido (por un socio A, a un socio B)</label>
+      <label style="margin:0;" for="m-px-referido">Px referido</label>
     </div>
     <div class="sb-reveal" id="m-referido-wrap" style="display:none;">
-      <label>¿Qué socio A lo refirió?</label>
+      <label>¿A qué socio B se refiere?</label>
       <select id="m-referido-por" style="width:100%;"></select>
     </div>
     <div id="m-dinero-bloqueado-aviso" style="display:none;background:var(--gray-50);border:1px solid var(--gray-200);color:var(--gray-600);border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:11.5px;">🔒 Precio, descuento y cortesía los editan los médicos (recepción solo cuando es un paciente sin cita).</div>
@@ -2223,7 +2232,7 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
 // Se cambia cada vez que se sube una versión nueva del archivo — es lo que
 // permite detectar cuándo hay una actualización disponible (ver más abajo,
 // revisarVersionNueva).
-const APP_VERSION = '2026-12-03-190';
+const APP_VERSION = '2026-12-03-191';
 // La etiqueta de versión va sin fondo: blanca mientras se ve el login (azul) y gris sobre el fondo claro de la app.
 function ajustarColorVersion(){
   const vf = document.getElementById('version-footer'), lg = document.getElementById('login-screen');
@@ -3325,10 +3334,40 @@ async function cargarCatalogoServicios(){
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// REFERIDOS — Socios A que refieren un paciente a un socio B. Quien refiere
-// es siempre una doctora/doctor real de la clínica (DOCTORAS); el campo
-// "referido_por" en la cita guarda ese nombre. Pestaña propia, solo admin.
+// REFERIDOS — Socios B. El campo "referido_por" en la cita guarda a QUÉ
+// socio B se refirió al paciente (el socio B no es necesariamente usuario
+// del sistema — catálogo propio, administrable solo por admin). Pestaña
+// propia con el reporte, agrupado por socio B.
 // ═══════════════════════════════════════════════════════════════════════════
+let SOCIOS_B = []; // [{id, nombre, activo}]
+
+function socioBDesdeDb(r){ return { id:r.id, nombre:r.nombre, activo:r.activo!==false }; }
+
+async function cargarCatalogoSociosB(){
+  const { data, error } = await sb.from('catalogo_socios_b').select('id,nombre,activo').order('nombre', { ascending:true });
+  if(error){ console.error('Error cargando socios B:', error); SOCIOS_B = []; return; }
+  SOCIOS_B = (data||[]).map(socioBDesdeDb);
+}
+
+async function agregarSocioB(nombre){
+  nombre = (nombre||'').trim();
+  if(!nombre) return;
+  const { error } = await sb.from('catalogo_socios_b').insert({ nombre, creado_por: (typeof currentUser!=='undefined' && currentUser) ? currentUser.nombre : null });
+  if(error){ toast('⚠ No se pudo agregar: '+error.message); return; }
+  await cargarCatalogoSociosB();
+  poblarSelectReferido();
+  if(document.getElementById('section-referidos').style.display!=='none') renderReferidos();
+  toast('✓ Socio B agregado');
+}
+
+async function toggleActivoSocioB(id, activo){
+  const { error } = await sb.from('catalogo_socios_b').update({ activo }).eq('id', id);
+  if(error){ toast('⚠ No se pudo actualizar: '+error.message); return; }
+  await cargarCatalogoSociosB();
+  poblarSelectReferido();
+  if(document.getElementById('section-referidos').style.display!=='none') renderReferidos();
+}
+
 function refMoney(n){ return '$' + Number(n||0).toLocaleString('es-MX',{minimumFractionDigits:2, maximumFractionDigits:2}); }
 
 let refMes = null; // 'YYYY-MM' — se fija a la abrir la pestaña
@@ -3358,6 +3397,7 @@ function refSeleccionarMes(){
 
 async function abrirReferidos(){
   if(!puedeUsarReferidos()) return;
+  await cargarCatalogoSociosB();
   if(!refMes) refMes = fechaLocalISO(new Date()).slice(0,7);
   document.getElementById('ref-mes-picker').value = refMes;
   renderReferidos();
@@ -3395,6 +3435,24 @@ function renderReferidos(){
       <div class="sb-row-ct"><div class="v">${f.n}</div><div class="l">px</div></div>
       <div class="sb-row-mo"><div class="v">${refMoney(f.monto)}</div><div class="l">recibido</div></div>
     </div>`).join('') : `<div class="empty-state"><div class="ico">📭</div>Sin pacientes referidos en este periodo</div>`;
+
+  renderGestionSociosB();
+}
+
+function renderGestionSociosB(){
+  const cont = document.getElementById('ref-gestion-socios');
+  if(!cont) return;
+  cont.innerHTML = SOCIOS_B.length ? SOCIOS_B.map(s=>`
+    <div class="sb-gestion-row">
+      <span>${esc(s.nombre)}</span>
+      <label><input type="checkbox" ${s.activo?'checked':''} onchange="toggleActivoSocioB(${s.id}, this.checked)"> activo</label>
+    </div>`).join('') : `<div style="font-size:11.5px;color:var(--gray-500);">Aún no hay socios B registrados — agrega el primero arriba.</div>`;
+}
+
+function agregarSocioBDesdeForm(){
+  const input = document.getElementById('ref-nuevo-socio');
+  agregarSocioB(input.value);
+  input.value = '';
 }
 // ═══════════════════════════════════════════════════════════════════════════
 // INVENTARIO DE VACUNAS — existencias por lote, caducidad y pronóstico de
@@ -6504,10 +6562,10 @@ function poblarSelectReferido(){
   const sel = document.getElementById('m-referido-por');
   if(!sel) return;
   const actual = sel.value;
-  // Quien refiere es un socio A — es decir, una de las doctoras/doctores reales
-  // de la clínica (DOCTORAS), no el socio B que recibe al paciente.
+  // A quién se refiere el paciente es un socio B — catálogo propio
+  // (SOCIOS_B), no las doctoras/doctores reales del sistema.
   sel.innerHTML = '<option value="">Seleccionar…</option>' +
-    DOCTORAS.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('');
+    SOCIOS_B.filter(s=>s.activo).map(s=>`<option value="${esc(s.nombre)}">${esc(s.nombre)}</option>`).join('');
   if(actual) sel.value = actual;
 }
 
@@ -9489,7 +9547,7 @@ async function iniciarAppDespuesDeLogin(){
   DOCTORAS = (perfilesDoctoras||[]).map(p=>p.nombre).sort((a,b)=>a.localeCompare(b,'es'));
   DOCTORAS.forEach(d=>COLOR_DOCTORA[d]=colorParaDoctora(d));
 
-  await Promise.all([ cargarCitas(), cargarHorarios(), cargarBloqueos(), cargarGestiones(), cargarCatalogoServicios(), cargarPagosEntreMedicos() ]);
+  await Promise.all([ cargarCitas(), cargarHorarios(), cargarBloqueos(), cargarGestiones(), cargarCatalogoServicios(), cargarPagosEntreMedicos(), cargarCatalogoSociosB() ]);
   avisarPagosPendientesDeVer();
   setTimeout(avisarGoogleCalendarVencido, 1500);
   registrarAccesoApp();
