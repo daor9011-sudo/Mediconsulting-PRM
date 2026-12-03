@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2026-12-03-188">
+<meta name="app-version" content="2026-12-03-189">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -249,6 +249,11 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
 .alerta-banner .ico{font-size:20px;}
 .alerta-banner-text{font-size:13px;color:#8A6416;font-weight:600;flex:1;}
 .alerta-banner-text small{display:block;font-weight:400;color:#A9824A;font-size:11.5px;margin-top:1px;}
+.alerta-banner-summary{display:flex;gap:10px;align-items:center;cursor:pointer;list-style:none;}
+.alerta-banner-summary::-webkit-details-marker{display:none;}
+.alerta-banner-summary::marker{content:'';}
+.sb-toggle-txt{text-decoration:underline;font-weight:700;white-space:nowrap;}
+.alerta-banner-detalle{padding:8px 0 0 30px;}
 
 /* Calendario mensual */
 .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;}
@@ -2227,7 +2232,7 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
 // Se cambia cada vez que se sube una versión nueva del archivo — es lo que
 // permite detectar cuándo hay una actualización disponible (ver más abajo,
 // revisarVersionNueva).
-const APP_VERSION = '2026-12-03-188';
+const APP_VERSION = '2026-12-03-189';
 // La etiqueta de versión va sin fondo: blanca mientras se ve el login (azul) y gris sobre el fondo claro de la app.
 function ajustarColorVersion(){
   const vf = document.getElementById('version-footer'), lg = document.getElementById('login-screen');
@@ -10277,12 +10282,13 @@ function dashRender(){
     if(elBanner){
       if(adelantados.length){
         const detalle = adelantados.map(x=>`${esc(x._pacienteNombre)}${sc===null?' ('+esc(x.d)+')':''} (${money0(x.m)}) — pagó el ${fechaCortaDM(x.f)}, su cita es el ${fechaCortaDM(x._fechaCita)}`).join(' · ');
-        elBanner.innerHTML = `<div class="alerta-banner" style="background:#F3EEFC;border-color:#D9C7F0;">
-          <div class="ico">💡</div>
-          <div class="alerta-banner-text" style="color:#6B3FA0;">Incluye ${adelantados.length} pago${adelantados.length===1?'':'s'} por adelantado de consulta${adelantados.length===1?'':'s'} de otro mes
-            <small style="color:#8a6cb5;">${detalle}</small>
-          </div>
-        </div>`;
+        elBanner.innerHTML = `<details class="alerta-banner" style="background:#F3EEFC;border-color:#D9C7F0;display:block;" ontoggle="this.querySelector('.sb-toggle-txt').textContent = this.open ? '— ocultar' : '— ver aviso'">
+          <summary class="alerta-banner-summary">
+            <span class="ico">💡</span>
+            <span class="alerta-banner-text" style="color:#6B3FA0;">Incluye ${adelantados.length} pago${adelantados.length===1?'':'s'} por adelantado de consulta${adelantados.length===1?'':'s'} de otro mes <span class="sb-toggle-txt">— ver aviso</span></span>
+          </summary>
+          <div class="alerta-banner-detalle"><small style="color:#8a6cb5;">${detalle}</small></div>
+        </details>`;
       } else {
         elBanner.innerHTML = '';
       }
@@ -12036,7 +12042,7 @@ function abrirNomina(){
 (function(){
   const CP_ORDEN = [
     ['agenda','📅','Agenda'], ['directorio','👥','Direct.'], ['historico','📁','Histór.'], ['cierre','📊','Cierre'], '|',
-    ['gastos','💸','Gastos'], ['dashboard','📈','Dashb.'], '|',
+    ['gastos','💸','Gastos'], ['dashboard','📈','Dashb.'], ['referidos','📨','Referid.'], '|',
     ['inventario','📦','Invent.'], ['prm','🎯','PRM'], ['nomina','💼','Nómina'], '|',
     ['faqs','❓','Ayuda']
   ];
