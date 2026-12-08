@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2026-12-03-193">
+<meta name="app-version" content="2026-12-08-195">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -478,6 +478,30 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
 .sb-chip{font-size:10.5px;font-weight:700;color:#6B3FA0;background:#F3EEFC;border:1px solid #D9C7F0;padding:2px 9px;border-radius:6px;white-space:nowrap;}
 .sb-reveal{margin:-4px 0 12px;padding:10px 13px;background:#F8F5FC;border-left:3px solid #6B3FA0;border-radius:0 8px 8px 0;}
 .sb-reveal label{display:block;font-size:11px;font-weight:700;color:#6B3FA0;margin-bottom:5px;}
+/* ── Pop-up "¿Paciente referido?" al guardar la cita ── */
+.refpop-icon{width:56px;height:56px;border-radius:50%;margin:-4px auto 14px;display:flex;align-items:center;justify-content:center;font-size:26px;background:linear-gradient(135deg,var(--gold),var(--gold-light));box-shadow:0 8px 18px -4px rgba(42,191,191,.55);}
+#refpop-paso1 h3{text-align:center;font-size:17.5px;}
+#refpop-paso1 .refpop-sub{text-align:center;}
+.refpop-sub{font-size:11.5px;color:var(--gray-400);margin-bottom:18px;}
+.refpop-yn{display:flex;gap:10px;margin-top:16px;}
+.refpop-yn .btn{flex:1;justify-content:center;padding:13px;font-size:14px;font-weight:700;border-radius:9px;}
+.refpop-yn .btn-no{background:var(--gray-100);border:1.5px solid var(--gray-200);color:var(--gray-600);}
+.refpop-yn .btn-no:hover{background:var(--gray-200);}
+.refpop-yn .btn-si{background:linear-gradient(135deg,var(--gold),var(--gold-light));border:none;color:#fff;box-shadow:0 6px 16px -4px rgba(42,191,191,.65);}
+.refpop-yn .btn-si:hover{filter:brightness(1.05);}
+.refpop-step-tag{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:800;letter-spacing:.3px;color:#6B3FA0;background:#F3EEFC;border:1px solid #E1D2F5;padding:4px 10px;border-radius:20px;margin-bottom:12px;}
+.refpop-step-tag .dot{width:5px;height:5px;border-radius:50%;background:#6B3FA0;}
+.ref-field{position:relative;margin-bottom:14px;border:1.5px solid var(--gray-200);border-radius:12px;padding:10px 14px 11px;transition:border-color .15s,box-shadow .15s;background:#fff;}
+.ref-field:focus-within{border-color:#B48FDE;box-shadow:0 0 0 4px #F3EEFC;}
+.ref-field .ref-top{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+.ref-field .ref-ico{width:22px;height:22px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:12px;flex:none;}
+.ref-field.f1 .ref-ico{background:#EAF0FC;color:#2D4FA0;}
+.ref-field.f2 .ref-ico{background:#F3EEFC;color:#6B3FA0;}
+.ref-field label{font-size:11px;font-weight:700;color:var(--gray-600);}
+.ref-select{position:relative;}
+.ref-select select{appearance:none;-webkit-appearance:none;width:100%;border:none;background:transparent;font-size:14.5px;font-weight:600;color:var(--text);padding:2px 22px 2px 0;font-family:inherit;cursor:pointer;}
+.ref-select::after{content:'';position:absolute;right:2px;top:50%;width:7px;height:7px;border-right:2px solid var(--gray-400);border-bottom:2px solid var(--gray-400);transform:translateY(-65%) rotate(45deg);pointer-events:none;}
+.ref-arrow{display:flex;justify-content:center;margin:-7px 0 7px;color:var(--gray-400);font-size:13px;}
 .sb-kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;max-width:460px;}
 .sb-kpi{border:1px solid var(--gray-200);border-radius:10px;padding:10px 14px;}
 .sb-kpi .l{font-size:10px;font-weight:700;color:var(--gray-500);text-transform:uppercase;}
@@ -1564,14 +1588,6 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
       <div class="campo-elegir-servicio" onclick="abrirSelectorServiciosCita()">+ Agregar servicio</div>
       <span class="field-error-msg">Falta elegir al menos un servicio</span>
     </div>
-    <div class="form-group" style="display:flex;align-items:center;gap:8px;">
-      <input type="checkbox" id="m-px-referido" onchange="toggleReferidoForm()" style="width:auto;">
-      <label style="margin:0;" for="m-px-referido">Px referido</label>
-    </div>
-    <div class="sb-reveal" id="m-referido-wrap" style="display:none;">
-      <label>¿A qué socio B se refiere?</label>
-      <select id="m-referido-por" style="width:100%;"></select>
-    </div>
     <div id="m-dinero-bloqueado-aviso" style="display:none;background:var(--gray-50);border:1px solid var(--gray-200);color:var(--gray-600);border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:11.5px;">🔒 Precio, descuento y cortesía los editan los médicos (recepción solo cuando es un paciente sin cita).</div>
     <div class="form-group" id="m-precio-desglose-wrap">
       <label>Precio por servicio</label>
@@ -1601,6 +1617,39 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
       <button class="btn btn-gold" onclick="guardarCita()">✓ Guardar</button>
       <button class="btn btn-outline" onclick="cerrarModal()">Cerrar</button>
       <button class="btn btn-outline" id="btn-cancelar-cita-modal" style="display:none;color:var(--danger);border-color:#EDD49A;margin-left:auto;" onclick="cancelarCitaDesdeModal()">⊘ Cancelar cita</button>
+    </div>
+  </div>
+</div>
+
+<!-- Pop-up "¿Paciente referido?" al dar Guardar — aparece siempre, en cita nueva o editada -->
+<div class="modal-overlay modal-encima" id="refpop-overlay">
+  <div class="modal" style="max-width:340px;">
+    <div id="refpop-paso1">
+      <div class="refpop-icon">↩️</div>
+      <h3>¿Paciente referido?</h3>
+      <div class="refpop-sub" id="refpop-paciente-info"></div>
+      <div class="refpop-yn">
+        <button class="btn btn-no" onclick="refpopResolverNo()">No</button>
+        <button class="btn btn-si" onclick="refpopIrAPaso2()">Sí</button>
+      </div>
+    </div>
+    <div id="refpop-paso2" style="display:none;">
+      <span class="refpop-step-tag"><span class="dot"></span>PACIENTE REFERIDO</span>
+      <h3 style="text-align:left;">¿Paciente referido?</h3>
+      <div class="refpop-sub" id="refpop-paciente-info-2" style="text-align:left;"></div>
+      <div class="ref-field f1">
+        <div class="ref-top"><div class="ref-ico">👤</div><label>¿Quién refiere?</label></div>
+        <div class="ref-select"><select id="refpop-quien-refiere"></select></div>
+      </div>
+      <div class="ref-arrow">↓</div>
+      <div class="ref-field f2">
+        <div class="ref-top"><div class="ref-ico">🩺</div><label>¿A cuál dr.?</label></div>
+        <div class="ref-select"><select id="refpop-a-cual"></select></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" style="flex:none;padding:10px 14px;" onclick="refpopVolverPaso1()">‹ Cancelar</button>
+        <button class="btn btn-gold" onclick="refpopResolverSi()">✓ Guardar cita</button>
+      </div>
     </div>
   </div>
 </div>
@@ -2241,7 +2290,7 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
 // Se cambia cada vez que se sube una versión nueva del archivo — es lo que
 // permite detectar cuándo hay una actualización disponible (ver más abajo,
 // revisarVersionNueva).
-const APP_VERSION = '2026-12-03-193';
+const APP_VERSION = '2026-12-08-195';
 // La etiqueta de versión va sin fondo: blanca mientras se ve el login (azul) y gris sobre el fondo claro de la app.
 function ajustarColorVersion(){
   const vf = document.getElementById('version-footer'), lg = document.getElementById('login-screen');
@@ -3173,6 +3222,7 @@ function citaDesdeDb(r){
     terminalPago:r.terminal_pago||null, terminalPago2:r.terminal_pago_2||null, terminalPorServicio:r.terminal_por_servicio||null,
     transferenciaVerificada:!!r.transferencia_verificada,
     referidoPor:r.referido_por||null,
+    quienRefiere:r.quien_refiere||null,
     deleted:!!r.deleted, deletedAt:r.deleted_at, deletedBy:r.deleted_by
   };
 }
@@ -3189,6 +3239,7 @@ function citaHaciaDb(c){
     terminal_pago:c.terminalPago||null, terminal_pago_2:c.terminalPago2||null, terminal_por_servicio:c.terminalPorServicio||null,
     transferencia_verificada:!!c.transferenciaVerificada,
     referido_por:c.referidoPor||null,
+    quien_refiere:c.quienRefiere||null,
     deleted:!!c.deleted, deleted_at:c.deletedAt||null, deleted_by:c.deletedBy||null, cancelada_por:c.canceladaPor||null
   };
 }
@@ -3857,7 +3908,7 @@ let selectorServiciosModo = 'cita';
 // cita); lo único que cambia es qué fila de precio puede editar — eso lo decide
 // puedeEditarPrecioServicio, más abajo, no esto.
 function soloProductosActivo(){
-  return selectorServiciosModo==='pago' || selectorServiciosModo==='pago-cerrado';
+  return selectorServiciosModo==='pago' || selectorServiciosModo==='pago-cerrado' || selectorServiciosModo==='pago-saldo';
 }
 function esProductoServicio(nombre){
   const n = normNombreServicio(nombre);
@@ -3948,6 +3999,7 @@ function actualizarChipsSeleccionPicker(){
 function confirmarSelectorServiciosCita(){
   if(selectorServiciosModo==='pago'){ confirmarProductosPago(); return; }
   if(selectorServiciosModo==='pago-cerrado'){ confirmarProductoPagoCerrado(); return; }
+  if(selectorServiciosModo==='pago-saldo'){ confirmarProductoSaldo(); return; }
   document.getElementById('m-servicio').value = [...serviciosPickerSeleccionados].join(' + ');
   renderChipsServicioCita();
   cerrarSelectorServiciosPicker();
@@ -4047,6 +4099,58 @@ function confirmarProductoPagoCerrado(){
     render();
     toast(`✓ ${agregados>1?'Productos agregados':'Producto agregado'} y cobrado`);
   }, '🧴');
+}
+
+// Agrega un producto a una cita que YA tiene un pago procesado pero que quedó
+// con saldo pendiente (pago parcial, o "pago pendiente" que debe todo). A
+// diferencia de abrirAgregarProductoPagada (cita YA cerrada del todo, solo
+// administración), aquí sigue habiendo un cobro abierto — así que el producto
+// simplemente se suma al saldo que falta por cobrar, sin pedir cómo se pagó
+// todavía (eso se resuelve cuando cobren el saldo). Disponible para recepción,
+// no solo administración — este es justo el caso que se atoraba: un anticipo
+// ya procesado y, antes de que se vaya el paciente, agregan un producto más.
+function abrirAgregarProductoSaldo(id){
+  pagoModalId = id;
+  selectorServiciosModo = 'pago-saldo';
+  serviciosPickerSeleccionados = new Set();
+  serviciosPickerTabActiva = CATEGORIAS_SERVICIO.find(cat=>CATALOGO_SERVICIOS.some(s=>s.categoria===cat && s.es_producto && s.activo!==false)) || CATEGORIAS_SERVICIO[0];
+  document.getElementById('servicios-buscar').value = '';
+  renderTabsServiciosPicker();
+  renderListaServiciosPicker();
+  document.getElementById('selector-servicios-modal-overlay').classList.add('open');
+}
+function confirmarProductoSaldo(){
+  const c = citas.find(x=>x.id===pagoModalId);
+  const seleccionados = [...serviciosPickerSeleccionados];
+  cerrarSelectorServiciosPicker();
+  if(!c || !seleccionados.length) return;
+  const nombresActuales = c.servicio ? c.servicio.split(' + ').map(x=>x.trim()).filter(Boolean) : [];
+  const desglose = Object.assign({}, c.precioDesglose||{});
+  const terminalPS = Object.assign({}, c.terminalPorServicio||{});
+  let montoAgregado = 0, agregados = 0;
+  seleccionados.forEach(nombre=>{
+    if(nombresActuales.includes(nombre)) return;
+    const cat = CATALOGO_SERVICIOS.find(s=>s.nombre===nombre);
+    if(!cat || !cat.es_producto) return;
+    const precio = Number(cat.precio)||0;
+    desglose[nombre] = precio;
+    nombresActuales.push(nombre);
+    const pref = cat.terminal_preferida;
+    terminalPS[nombre] = (pref && pref!=='doctora' && pref!=='canopy') ? pref : c.doctora;
+    montoAgregado += precio;
+    agregados++;
+  });
+  if(!agregados) return;
+  c.servicio = nombresActuales.join(' + ');
+  c.precioDesglose = desglose;
+  c.terminalPorServicio = terminalPS;
+  c.precio = Object.values(desglose).reduce((s,v)=>s+(Number(v)||0),0);
+  // El producto nuevo todavía no se ha cobrado — se suma al saldo pendiente,
+  // no se toca lo que ya se cobró (montoPagado).
+  c.saldoPendiente = Math.max(0, Math.round((Number(c.saldoPendiente||0)+montoAgregado)*100)/100);
+  guardarLocal(c);
+  render();
+  toast(`✓ ${agregados>1?'Productos agregados':'Producto agregado'} al saldo pendiente ($${montoAgregado.toLocaleString('es-MX',{minimumFractionDigits:2})})`);
 }
 function renderChipsServicioCita(){
   const valor = document.getElementById('m-servicio').value;
@@ -4643,7 +4747,7 @@ function render(){
           </div>
           <div class="cita-linea2">
             <span class="cita-servicio">${esc(c.servicio)}</span>
-            <span class="cita-doctora" style="background:${COLOR_DOCTORA[agendaDe(c)]?COLOR_DOCTORA[agendaDe(c)]+'22':'var(--gold-bg)'};color:${COLOR_DOCTORA[agendaDe(c)]||'var(--gold)'};border-color:${COLOR_DOCTORA[agendaDe(c)]?COLOR_DOCTORA[agendaDe(c)]+'55':'var(--gold-border)'}">${esc(agendaDe(c))}</span>${esReferida(c)?`<span class="label-dueno">🩺 Paciente de ${esc(c.doctora)}</span>`:''}${c.referidoPor?`<span class="sb-chip" title="${esc(c.doctora)} refiere a ${esc(c.referidoPor)}">↩ ${esc(c.doctora)} refiere a ${esc(c.referidoPor)}</span>`:''}
+            <span class="cita-doctora" style="background:${COLOR_DOCTORA[agendaDe(c)]?COLOR_DOCTORA[agendaDe(c)]+'22':'var(--gold-bg)'};color:${COLOR_DOCTORA[agendaDe(c)]||'var(--gold)'};border-color:${COLOR_DOCTORA[agendaDe(c)]?COLOR_DOCTORA[agendaDe(c)]+'55':'var(--gold-border)'}">${esc(agendaDe(c))}</span>${esReferida(c)?`<span class="label-dueno">🩺 Paciente de ${esc(c.doctora)}</span>`:''}${c.referidoPor?`<span class="sb-chip" title="${esc(c.quienRefiere||c.doctora)} refiere a ${esc(c.referidoPor)}">↩ ${esc(c.quienRefiere||c.doctora)} refiere a ${esc(c.referidoPor)}</span>`:''}
           </div>
           ${(c.sinCita||c.cancelada||c.noLlego||c.pagado)?`<div class="cita-badges-extra">
           ${c.sinCita?'<span style="font-size:10.5px;font-weight:700;color:#1B5C9E;background:#EEF5FC;border:1px solid #BDD5F0;padding:3px 9px;border-radius:6px;">🚶 Sin cita</span>':''}
@@ -4658,7 +4762,8 @@ function render(){
           ${esMia ? `
           ${(!c.cancelada && !c.pagado)?`<button class="btn-sm" style="background:#E7F9EE;color:#1E8E52;border:1px solid #A8DDBA;" onclick="event.stopPropagation();enviarRecordatorioWhatsApp(${c.id})" title="Abre WhatsApp con el chat del paciente y el recordatorio ya escrito"><svg viewBox="0 0 24 24" width="13" height="13" style="vertical-align:-2px;margin-right:3px;" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.48 1.32 4.99L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01C17.19 3.03 14.7 2 12.04 2zm0 1.67c2.23 0 4.32.87 5.9 2.45a8.23 8.23 0 0 1 2.43 5.87c0 4.58-3.73 8.31-8.31 8.31a8.3 8.3 0 0 1-4.22-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.26 8.26 0 0 1-1.27-4.42c0-4.58 3.73-8.35 8.26-8.35zm-4.52 4.3c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1 0 1.24.9 2.44 1.03 2.6.13.17 1.76 2.8 4.35 3.83 2.15.85 2.59.68 3.06.64.47-.04 1.5-.61 1.72-1.2.21-.58.21-1.08.15-1.19-.06-.1-.23-.17-.48-.29-.25-.13-1.5-.74-1.73-.83-.23-.08-.4-.13-.57.13-.17.25-.65.83-.8 1-.15.17-.29.19-.54.06-.25-.13-1.05-.39-2-1.23-.74-.66-1.24-1.47-1.38-1.72-.15-.25-.02-.38.11-.5.11-.11.25-.29.38-.44.13-.15.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.13-.57-1.4-.79-1.9-.21-.5-.42-.44-.57-.44z"/></svg>Recordatorio</button>`:''}
           ${(!c.cancelada && !c.pagado && !c.noLlego)?`${btnProcesarPago(c, true)}`:''}
-          ${(!c.cancelada && c.pagado && currentUser && currentUser.esAdmin)?`<button class="btn-sm" style="background:#FDF6EC;color:#9A6010;border:1px solid #EDD49A;" onclick="event.stopPropagation();abrirAgregarProductoPagada(${c.id})" title="Agregar un producto a esta cita ya pagada (solo administración)">🧴+ Producto</button>`:''}
+          ${(!c.cancelada && c.pagado && c.saldoPendiente>0)?`<button class="btn-sm" style="background:#FDF6EC;color:#9A6010;border:1px solid #EDD49A;" onclick="event.stopPropagation();abrirAgregarProductoSaldo(${c.id})" title="Agregar un producto — se suma al saldo pendiente de este paciente">🧴+ Producto</button>`:''}
+          ${(!c.cancelada && c.pagado && c.saldoPendiente<=0 && currentUser && currentUser.esAdmin)?`<button class="btn-sm" style="background:#FDF6EC;color:#9A6010;border:1px solid #EDD49A;" onclick="event.stopPropagation();abrirAgregarProductoPagada(${c.id})" title="Agregar un producto a esta cita ya pagada del todo (solo administración)">🧴+ Producto</button>`:''}
           <button class="btn-sm btn-sm-edit" onclick="abrirModal(${c.id})">✎ Editar</button>
           ${!c.cancelada?`<button class="btn-sm btn-sm-cancel" onclick="cancelarCita(${c.id})">⊘ Cancelar</button>`:''}
           ${(!c.cancelada && !c.noLlego && !c.pagado)?`<button class="btn-sm" style="background:#F5EEF8;color:#7D3C98;border:1px solid #D9B3D9;" onclick="marcarNoLlego(${c.id})">👻 No <br>llegó</button>`:''}
@@ -4669,7 +4774,8 @@ function render(){
           ` : `
           ${(!c.cancelada && !c.pagado)?`<button class="btn-sm" style="background:#E7F9EE;color:#1E8E52;border:1px solid #A8DDBA;" onclick="event.stopPropagation();enviarRecordatorioWhatsApp(${c.id})" title="Abre WhatsApp con el chat del paciente y el recordatorio ya escrito"><svg viewBox="0 0 24 24" width="13" height="13" style="vertical-align:-2px;margin-right:3px;" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.48 1.32 4.99L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01C17.19 3.03 14.7 2 12.04 2zm0 1.67c2.23 0 4.32.87 5.9 2.45a8.23 8.23 0 0 1 2.43 5.87c0 4.58-3.73 8.31-8.31 8.31a8.3 8.3 0 0 1-4.22-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.26 8.26 0 0 1-1.27-4.42c0-4.58 3.73-8.35 8.26-8.35zm-4.52 4.3c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1 0 1.24.9 2.44 1.03 2.6.13.17 1.76 2.8 4.35 3.83 2.15.85 2.59.68 3.06.64.47-.04 1.5-.61 1.72-1.2.21-.58.21-1.08.15-1.19-.06-.1-.23-.17-.48-.29-.25-.13-1.5-.74-1.73-.83-.23-.08-.4-.13-.57.13-.17.25-.65.83-.8 1-.15.17-.29.19-.54.06-.25-.13-1.05-.39-2-1.23-.74-.66-1.24-1.47-1.38-1.72-.15-.25-.02-.38.11-.5.11-.11.25-.29.38-.44.13-.15.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.13-.57-1.4-.79-1.9-.21-.5-.42-.44-.57-.44z"/></svg>Recordatorio</button>`:''}
           ${(!c.cancelada && !c.pagado && !c.noLlego)?`${btnProcesarPago(c, true)}`:''}
-          ${(!c.cancelada && c.pagado && currentUser && currentUser.esAdmin)?`<button class="btn-sm" style="background:#FDF6EC;color:#9A6010;border:1px solid #EDD49A;" onclick="event.stopPropagation();abrirAgregarProductoPagada(${c.id})" title="Agregar un producto a esta cita ya pagada (solo administración)">🧴+ Producto</button>`:''}
+          ${(!c.cancelada && c.pagado && c.saldoPendiente>0)?`<button class="btn-sm" style="background:#FDF6EC;color:#9A6010;border:1px solid #EDD49A;" onclick="event.stopPropagation();abrirAgregarProductoSaldo(${c.id})" title="Agregar un producto — se suma al saldo pendiente de este paciente">🧴+ Producto</button>`:''}
+          ${(!c.cancelada && c.pagado && c.saldoPendiente<=0 && currentUser && currentUser.esAdmin)?`<button class="btn-sm" style="background:#FDF6EC;color:#9A6010;border:1px solid #EDD49A;" onclick="event.stopPropagation();abrirAgregarProductoPagada(${c.id})" title="Agregar un producto a esta cita ya pagada del todo (solo administración)">🧴+ Producto</button>`:''}
           <button class="btn-sm btn-sm-edit" onclick="abrirModal(${c.id})">✎ Editar</button>
           `}
         </div>
@@ -6499,10 +6605,6 @@ function abrirModal(id, sinCita){
     document.getElementById('m-requiere-factura-wrap').style.display = c.pagado ? '' : 'none';
     document.getElementById('m-requiere-factura').checked = !!c.requiereFactura;
     document.getElementById('m-notas').value = c.notas||'';
-    poblarSelectReferido();
-    document.getElementById('m-px-referido').checked = !!c.referidoPor;
-    document.getElementById('m-referido-wrap').style.display = c.referidoPor ? '' : 'none';
-    document.getElementById('m-referido-por').value = c.referidoPor || '';
     aplicarBloqueoDinero(puedeEditarDinero(!!c.sinCita, c.doctora));
     const btnCancelar = document.getElementById('btn-cancelar-cita-modal');
     btnCancelar.style.display = c.cancelada ? 'none' : '';
@@ -6530,10 +6632,6 @@ function abrirModal(id, sinCita){
     document.getElementById('m-requiere-factura-wrap').style.display = 'none';
     document.getElementById('m-requiere-factura').checked = false;
     document.getElementById('m-notas').value = nuevaEsSinCita ? 'Paciente sin cita — llegó directo a recepción' : '';
-    poblarSelectReferido();
-    document.getElementById('m-px-referido').checked = false;
-    document.getElementById('m-referido-wrap').style.display = 'none';
-    document.getElementById('m-referido-por').value = '';
     aplicarBloqueoDinero(puedeEditarDinero(nuevaEsSinCita));
     document.getElementById('btn-cancelar-cita-modal').style.display = 'none';
   }
@@ -6578,12 +6676,8 @@ function calcularMontoFinal(precio, descuentoPct, cortesia){
 
 let dineroEditablePermitido = true;
 
-function toggleReferidoForm(){
-  const marcado = document.getElementById('m-px-referido').checked;
-  document.getElementById('m-referido-wrap').style.display = marcado ? '' : 'none';
-}
 function poblarSelectReferido(){
-  const sel = document.getElementById('m-referido-por');
+  const sel = document.getElementById('refpop-a-cual');
   if(!sel) return;
   const actual = sel.value;
   // A quién se refiere el paciente es un socio B — catálogo propio
@@ -6591,6 +6685,54 @@ function poblarSelectReferido(){
   sel.innerHTML = '<option value="">Seleccionar…</option>' +
     SOCIOS_B.filter(s=>s.activo).map(s=>`<option value="${esc(s.nombre)}">${esc(s.nombre)}</option>`).join('');
   if(actual) sel.value = actual;
+}
+
+// ── Pop-up "¿Paciente referido?" al guardar — reemplaza el checkbox que
+// traía el formulario de agendamiento (confundía a recepción). Aparece
+// SIEMPRE que se da "Guardar" (cita nueva o editada). "¿Quién refiere?"
+// lista a todas las doctoras activas del sistema; "¿A cuál dr.?" solo
+// lista el catálogo de Socios B.
+let _refpopCallback = null;
+function poblarSelectReferidoQuien(valorActual){
+  const sel = document.getElementById('refpop-quien-refiere');
+  if(!sel) return;
+  sel.innerHTML = '<option value="">Seleccionar…</option>' +
+    DOCTORAS.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('');
+  sel.value = valorActual || '';
+}
+function mostrarPasoReferido(n){
+  document.getElementById('refpop-paso1').style.display = n===1 ? '' : 'none';
+  document.getElementById('refpop-paso2').style.display = n===2 ? '' : 'none';
+}
+function abrirPopupReferido(paciente, fecha, hora, callback){
+  _refpopCallback = callback;
+  const infoTxt = `${paciente} · ${fechaCortaDM(fecha)}, ${hora}`;
+  document.getElementById('refpop-paciente-info').textContent = infoTxt;
+  document.getElementById('refpop-paciente-info-2').textContent = infoTxt;
+  const existente = modalEditId ? citas.find(x=>x.id===modalEditId) : null;
+  poblarSelectReferidoQuien(existente ? existente.quienRefiere : '');
+  poblarSelectReferido();
+  if(existente) document.getElementById('refpop-a-cual').value = existente.referidoPor || '';
+  mostrarPasoReferido((existente && existente.referidoPor) ? 2 : 1);
+  document.getElementById('refpop-overlay').classList.add('open');
+}
+function refpopIrAPaso2(){ mostrarPasoReferido(2); }
+function refpopVolverPaso1(){ mostrarPasoReferido(1); }
+function refpopResolverNo(){
+  document.getElementById('refpop-overlay').classList.remove('open');
+  const cb = _refpopCallback; _refpopCallback = null;
+  if(cb) cb({quienRefiere:null, referidoPor:null});
+}
+function refpopResolverSi(){
+  const quienRefiere = document.getElementById('refpop-quien-refiere').value;
+  const referidoPor = document.getElementById('refpop-a-cual').value;
+  if(!quienRefiere || !referidoPor){
+    toast('⚠ Completa quién refiere y a cuál dr.');
+    return;
+  }
+  document.getElementById('refpop-overlay').classList.remove('open');
+  const cb = _refpopCallback; _refpopCallback = null;
+  if(cb) cb({quienRefiere, referidoPor});
 }
 
 function toggleCortesiaForm(){
@@ -6725,8 +6867,6 @@ function guardarCita(omitirAvisoPrestador){
   const cortesia = document.getElementById('m-cortesia').checked;
   const requiereFactura = document.getElementById('m-requiere-factura').checked;
   const notas = document.getElementById('m-notas').value.trim();
-  const pxReferido = document.getElementById('m-px-referido').checked;
-  const referidoPor = pxReferido ? (document.getElementById('m-referido-por').value || null) : null;
 
   limpiarErroresForm();
   const faltantes = [];
@@ -6737,10 +6877,6 @@ function guardarCita(omitirAvisoPrestador){
   if(!servicio){document.getElementById('fg-servicio').classList.add('field-error');faltantes.push('Servicio');}
   if(faltantes.length){
     toast('⚠ Falta: '+faltantes.join(', '));
-    return;
-  }
-  if(pxReferido && !referidoPor){
-    toast('⚠ Selecciona qué socio B refirió al paciente (o desmarca "Px referido")');
     return;
   }
   // Enfermería solo aplica vacunas — se bloquea aquí como último candado,
@@ -6782,7 +6918,7 @@ function guardarCita(omitirAvisoPrestador){
       const mensaje = conflicto.tipo==='cita'
         ? `${esc(quienAtiende)} ya tiene una cita a esa hora con <strong>${esc(conflicto.detalle)}</strong>. Esta nueva cita quedará empalmada con la existente.`
         : `${esc(quienAtiende)} tiene un bloqueo en ese horario: <strong>${esc(conflicto.detalle)}</strong>. La cita quedará agendada sobre ese bloqueo.`;
-      mostrarConfirm({etiqueta:'⚠ Conflicto de horario', titulo:'¿Agendar de todas formas?', mensaje, textoConfirmar:'Sí, agendar', icono:'🗓️'}, ()=>guardarCitaFinal({fecha,hora,duracionMin,doctora,prestador,terminalPorServicio,quedoComoPrestador,nombreTutor,paciente,tel,email,servicio,precio,precioDesglose,descuentoPct,cortesia,requiereFactura,notas,referidoPor}));
+      mostrarConfirm({etiqueta:'⚠ Conflicto de horario', titulo:'¿Agendar de todas formas?', mensaje, textoConfirmar:'Sí, agendar', icono:'🗓️'}, ()=>finalizarConReferido({fecha,hora,duracionMin,doctora,prestador,terminalPorServicio,quedoComoPrestador,nombreTutor,paciente,tel,email,servicio,precio,precioDesglose,descuentoPct,cortesia,requiereFactura,notas}));
       return;
     }
   }
@@ -6795,19 +6931,28 @@ function guardarCita(omitirAvisoPrestador){
     const mensaje = (bloques && bloques.length)
       ? `${esc(quienAtiende)} labora de <strong>${bloques.map(b=>b.inicio+' a '+b.fin).join(', y de ')}</strong> ese día. La hora elegida queda fuera de su horario.`
       : `${esc(quienAtiende)} no tiene horario configurado ese día.`;
-    mostrarConfirm({etiqueta:'⚠ Fuera de horario', titulo:'¿Agendar de todas formas?', mensaje, textoConfirmar:'Sí, agendar', icono:'🕐'}, ()=>guardarCitaFinal({fecha,hora,duracionMin,doctora,prestador,terminalPorServicio,quedoComoPrestador,nombreTutor,paciente,tel,email,servicio,precio,precioDesglose,descuentoPct,cortesia,requiereFactura,notas,referidoPor}));
+    mostrarConfirm({etiqueta:'⚠ Fuera de horario', titulo:'¿Agendar de todas formas?', mensaje, textoConfirmar:'Sí, agendar', icono:'🕐'}, ()=>finalizarConReferido({fecha,hora,duracionMin,doctora,prestador,terminalPorServicio,quedoComoPrestador,nombreTutor,paciente,tel,email,servicio,precio,precioDesglose,descuentoPct,cortesia,requiereFactura,notas}));
     return;
   }
 
-  guardarCitaFinal({fecha,hora,duracionMin,doctora,prestador,terminalPorServicio,quedoComoPrestador,nombreTutor,paciente,tel,email,servicio,precio,precioDesglose,descuentoPct,cortesia,requiereFactura,notas,referidoPor});
+  finalizarConReferido({fecha,hora,duracionMin,doctora,prestador,terminalPorServicio,quedoComoPrestador,nombreTutor,paciente,tel,email,servicio,precio,precioDesglose,descuentoPct,cortesia,requiereFactura,notas});
+}
+
+// Último paso antes de persistir: SIEMPRE se pregunta "¿Paciente referido?"
+// (cita nueva o editada) antes de llamar a guardarCitaFinal — así reemplaza
+// al checkbox que traía el formulario.
+function finalizarConReferido(datosBase){
+  abrirPopupReferido(datosBase.paciente, datosBase.fecha, datosBase.hora, (referidoInfo)=>{
+    guardarCitaFinal({...datosBase, ...referidoInfo});
+  });
 }
 
 async function guardarCitaFinal(datos){
-  const {fecha,hora,duracionMin,doctora,prestador,terminalPorServicio,quedoComoPrestador,nombreTutor,paciente,tel,email,servicio,precio,precioDesglose,descuentoPct,cortesia,requiereFactura,notas,referidoPor} = datos;
+  const {fecha,hora,duracionMin,doctora,prestador,terminalPorServicio,quedoComoPrestador,nombreTutor,paciente,tel,email,servicio,precio,precioDesglose,descuentoPct,cortesia,requiereFactura,notas,referidoPor,quienRefiere} = datos;
   let citaGuardada;
   if(modalEditId){
     const c = citas.find(x=>x.id===modalEditId);
-    Object.assign(c,{fecha,hora,duracionMin,doctora,prestador,nombreTutor,paciente,tel,email,servicio,precio,precioDesglose,descuentoPct,cortesia,notas,referidoPor});
+    Object.assign(c,{fecha,hora,duracionMin,doctora,prestador,nombreTutor,paciente,tel,email,servicio,precio,precioDesglose,descuentoPct,cortesia,notas,referidoPor,quienRefiere});
     if(!c.pagado) c.terminalPorServicio = terminalPorServicio;
     if(c.pagado) c.requiereFactura = requiereFactura;
     // Si la cita ya se había procesado (aunque quedara pendiente o parcial), el
@@ -6821,7 +6966,7 @@ async function guardarCitaFinal(datos){
     citaGuardada = c;
     toast(quedoComoPrestador ? '✓ Cita actualizada · quedaste como prestador del servicio' : '✓ Cita actualizada');
   }else{
-    const nueva = {id:Date.now(),fecha,hora,duracionMin,doctora,prestador,nombreTutor,paciente,tel,email,servicio,precio,precioDesglose,descuentoPct,cortesia,notas,referidoPor,estado:nuevaEsSinCita?'llego':'agendado',sinCita:nuevaEsSinCita,cancelada:false,noLlego:false,pagado:false,montoPagado:0,medioPago:'',montoPagado2:null,medioPago2:null,saldoPendiente:0,requiereFactura:false,facturada:false,numeroFactura:null,terminalPago:null,terminalPago2:null,terminalPorServicio:terminalPorServicio};
+    const nueva = {id:Date.now(),fecha,hora,duracionMin,doctora,prestador,nombreTutor,paciente,tel,email,servicio,precio,precioDesglose,descuentoPct,cortesia,notas,referidoPor,quienRefiere,estado:nuevaEsSinCita?'llego':'agendado',sinCita:nuevaEsSinCita,cancelada:false,noLlego:false,pagado:false,montoPagado:0,medioPago:'',montoPagado2:null,medioPago2:null,saldoPendiente:0,requiereFactura:false,facturada:false,numeroFactura:null,terminalPago:null,terminalPago2:null,terminalPorServicio:terminalPorServicio};
     citas.push(nueva);
     citaGuardada = nueva;
     toast('✓ Cita agendada');
