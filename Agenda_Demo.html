@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2026-12-09-200">
+<meta name="app-version" content="2026-12-09-203">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -500,8 +500,21 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
 .ref-field label{font-size:11px;font-weight:700;color:var(--gray-600);}
 .ref-select{position:relative;}
 .ref-select select{appearance:none;-webkit-appearance:none;width:100%;border:none;background:transparent;font-size:14.5px;font-weight:600;color:var(--text);padding:2px 22px 2px 0;font-family:inherit;cursor:pointer;}
+.ref-input{width:100%;border:none;background:transparent;font-size:14.5px;font-weight:600;color:var(--text);padding:2px 0;font-family:inherit;}
+.ref-input:focus{outline:none;}
+.ref-input::placeholder{color:var(--gray-400);font-weight:500;}
 .ref-select::after{content:'';position:absolute;right:2px;top:50%;width:7px;height:7px;border-right:2px solid var(--gray-400);border-bottom:2px solid var(--gray-400);transform:translateY(-65%) rotate(45deg);pointer-events:none;}
 .ref-arrow{display:flex;justify-content:center;margin:-7px 0 7px;color:var(--gray-400);font-size:13px;}
+/* ── Tarjetas de "Procedencia del paciente" (reemplaza el viejo Sí/No) ── */
+.proc-label{font-size:11px;font-weight:700;color:var(--gray-600);margin-bottom:9px;display:flex;align-items:center;gap:6px;}
+.proc-label .req{color:#C0392B;font-weight:800;}
+.proc-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:6px;}
+.proc-card{border:1.5px solid var(--gray-200);border-radius:12px;padding:12px 10px;text-align:center;cursor:pointer;background:#fff;transition:border-color .15s,background .15s,box-shadow .15s;font-family:inherit;}
+.proc-card .ic{font-size:21px;margin-bottom:5px;display:block;}
+.proc-card .tx{font-size:11.5px;font-weight:700;color:var(--gray-800);line-height:1.25;}
+.proc-card:hover{border-color:#B9E3E3;background:var(--gold-bg);}
+.proc-card.on{border-color:var(--gold);background:var(--gold-bg);box-shadow:0 0 0 3px rgba(42,191,191,.18);}
+.proc-card.on .tx{color:#07686a;}
 .sb-kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;max-width:460px;}
 .sb-kpi{border:1px solid var(--gray-200);border-radius:10px;padding:10px 14px;}
 .sb-kpi .l{font-size:10px;font-weight:700;color:var(--gray-500);text-transform:uppercase;}
@@ -1647,33 +1660,28 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
 
 <!-- Pop-up "¿Paciente referido?" al dar Guardar — aparece siempre, en cita nueva o editada -->
 <div class="modal-overlay modal-encima" id="refpop-overlay">
-  <div class="modal" style="max-width:340px;">
-    <div id="refpop-paso1">
-      <div class="refpop-icon">↩️</div>
-      <h3>¿Paciente referido?</h3>
-      <div class="refpop-sub" id="refpop-paciente-info"></div>
-      <div class="refpop-yn">
-        <button class="btn btn-no" onclick="refpopResolverNo()">No</button>
-        <button class="btn btn-si" onclick="refpopIrAPaso2()">Sí</button>
-      </div>
+  <div class="modal" style="max-width:380px;">
+    <span class="refpop-step-tag"><span class="dot"></span>NUEVA CITA</span>
+    <h3 style="margin-bottom:4px;">Procedencia del paciente</h3>
+    <div class="refpop-sub" id="refpop-paciente-info" style="text-align:left;margin-bottom:16px;"></div>
+    <div class="proc-label">¿Quién mandó a este paciente? <span class="req">*</span></div>
+    <div class="proc-grid" id="refpop-proc-grid">
+      <button type="button" class="proc-card" data-v="otro_paciente" onclick="refpopElegirProcedencia('otro_paciente')"><span class="ic">🧑‍🤝‍🧑</span><span class="tx">Otro paciente</span></button>
+      <button type="button" class="proc-card" data-v="canopy" onclick="refpopElegirProcedencia('canopy')"><span class="ic">🏥</span><span class="tx">Canopy</span></button>
+      <button type="button" class="proc-card" data-v="redes" onclick="refpopElegirProcedencia('redes')"><span class="ic">📱</span><span class="tx">Redes sociales</span></button>
+      <button type="button" class="proc-card" data-v="otro_doctor" onclick="refpopElegirProcedencia('otro_doctor')"><span class="ic">🩺</span><span class="tx">Otro doctor</span></button>
     </div>
-    <div id="refpop-paso2" style="display:none;">
-      <span class="refpop-step-tag"><span class="dot"></span>PACIENTE REFERIDO</span>
-      <h3 style="text-align:left;">¿Paciente referido?</h3>
-      <div class="refpop-sub" id="refpop-paciente-info-2" style="text-align:left;"></div>
-      <div class="ref-field f1">
-        <div class="ref-top"><div class="ref-ico">👤</div><label>¿Quién refiere?</label></div>
-        <div class="ref-select"><select id="refpop-quien-refiere"></select></div>
-      </div>
-      <div class="ref-arrow">↓</div>
-      <div class="ref-field f2">
-        <div class="ref-top"><div class="ref-ico">🩺</div><label>¿A cuál dr.?</label></div>
-        <div class="ref-select"><select id="refpop-a-cual"></select></div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn btn-outline" style="flex:none;padding:10px 14px;" onclick="refpopVolverPaso1()">‹ Cancelar</button>
-        <button class="btn btn-gold" onclick="refpopResolverSi()">✓ Guardar cita</button>
-      </div>
+    <div class="ref-field f2" id="refpop-campo-canopy" style="margin-top:10px;display:none;">
+      <div class="ref-top"><div class="ref-ico">🏥</div><label>¿Cuál doctora/doctor de Canopy?</label></div>
+      <div class="ref-select"><select id="refpop-a-cual-canopy"></select></div>
+    </div>
+    <div class="ref-field f2" id="refpop-campo-externo" style="margin-top:10px;display:none;">
+      <div class="ref-top"><div class="ref-ico">🩺</div><label>¿Cuál doctor (externo)?</label></div>
+      <input type="text" id="refpop-a-cual-externo" class="ref-input" placeholder="Nombre del doctor externo" maxlength="120">
+    </div>
+    <div class="modal-footer" style="justify-content:flex-end;">
+      <button class="btn btn-outline" onclick="refpopCancelar()">Cancelar</button>
+      <button class="btn btn-gold" onclick="refpopResolverSi()">✓ Guardar cita</button>
     </div>
   </div>
 </div>
@@ -2314,7 +2322,7 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
 // Se cambia cada vez que se sube una versión nueva del archivo — es lo que
 // permite detectar cuándo hay una actualización disponible (ver más abajo,
 // revisarVersionNueva).
-const APP_VERSION = '2026-12-09-200';
+const APP_VERSION = '2026-12-09-203';
 // La etiqueta de versión va sin fondo: blanca mientras se ve el login (azul) y gris sobre el fondo claro de la app.
 function ajustarColorVersion(){
   const vf = document.getElementById('version-footer'), lg = document.getElementById('login-screen');
@@ -3284,6 +3292,7 @@ function citaDesdeDb(r){
     transferenciaVerificada:!!r.transferencia_verificada,
     referidoPor:r.referido_por||null,
     quienRefiere:r.quien_refiere||null,
+    procedenciaPaciente:r.procedencia_paciente||null,
     deleted:!!r.deleted, deletedAt:r.deleted_at, deletedBy:r.deleted_by
   };
 }
@@ -3301,6 +3310,7 @@ function citaHaciaDb(c){
     transferencia_verificada:!!c.transferenciaVerificada,
     referido_por:c.referidoPor||null,
     quien_refiere:c.quienRefiere||null,
+    procedencia_paciente:c.procedenciaPaciente||null,
     deleted:!!c.deleted, deleted_at:c.deletedAt||null, deleted_by:c.deletedBy||null, cancelada_por:c.canceladaPor||null
   };
 }
@@ -4764,7 +4774,7 @@ function render(){
           </div>
           <div class="cita-linea2">
             <span class="cita-servicio">${esc(c.servicio)}</span>
-            <span class="cita-doctora" style="background:${COLOR_DOCTORA[agendaDe(c)]?COLOR_DOCTORA[agendaDe(c)]+'22':'var(--gold-bg)'};color:${COLOR_DOCTORA[agendaDe(c)]||'var(--gold)'};border-color:${COLOR_DOCTORA[agendaDe(c)]?COLOR_DOCTORA[agendaDe(c)]+'55':'var(--gold-border)'}">${esc(agendaDe(c))}</span>${esReferida(c)?`<span class="label-dueno">🩺 Paciente de ${esc(c.doctora)}</span>`:''}${c.referidoPor?`<span class="sb-chip" title="${esc(c.quienRefiere||c.doctora)} refiere a ${esc(c.referidoPor)}">↩ ${esc(c.quienRefiere||c.doctora)} refiere a ${esc(c.referidoPor)}</span>`:''}
+            <span class="cita-doctora" style="background:${COLOR_DOCTORA[agendaDe(c)]?COLOR_DOCTORA[agendaDe(c)]+'22':'var(--gold-bg)'};color:${COLOR_DOCTORA[agendaDe(c)]||'var(--gold)'};border-color:${COLOR_DOCTORA[agendaDe(c)]?COLOR_DOCTORA[agendaDe(c)]+'55':'var(--gold-border)'}">${esc(agendaDe(c))}</span>${esReferida(c)?`<span class="label-dueno">🩺 Paciente de ${esc(c.doctora)}</span>`:''}${c.referidoPor?`<span class="sb-chip" title="Paciente referido por ${esc(c.referidoPor)}">↩ Refiere: ${esc(c.referidoPor)}</span>`:''}
           </div>
           ${(c.sinCita||c.cancelada||c.noLlego||c.pagado)?`<div class="cita-badges-extra">
           ${c.sinCita?'<span style="font-size:10.5px;font-weight:700;color:#1B5C9E;background:#EEF5FC;border:1px solid #BDD5F0;padding:3px 9px;border-radius:6px;">🚶 Sin cita</span>':''}
@@ -6691,68 +6701,77 @@ function calcularMontoFinal(precio, descuentoPct, cortesia){
 
 let dineroEditablePermitido = true;
 
-function poblarSelectReferido(){
-  const sel = document.getElementById('refpop-a-cual');
+function poblarSelectReferido(valorActual){
+  // Selector de "¿Cuál doctora/doctor de Canopy?" — solo aplica cuando la
+  // procedencia es "canopy" (referido interno entre doctoras de la propia
+  // clínica). Lista a TODAS las doctoras/doctores activos del sistema (antes
+  // solo el catálogo de Socios B) — pedido explícito de Dani.
+  const sel = document.getElementById('refpop-a-cual-canopy');
   if(!sel) return;
-  const actual = sel.value;
-  // A quién se refiere el paciente es un socio B — catálogo propio
-  // (SOCIOS_B), no las doctoras/doctores reales del sistema.
+  const actual = valorActual!==undefined ? valorActual : sel.value;
   sel.innerHTML = '<option value="">Seleccionar…</option>' +
-    SOCIOS_B.filter(s=>s.activo).map(s=>`<option value="${esc(s.nombre)}">${esc(s.nombre)}</option>`).join('');
+    DOCTORAS.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('');
   if(actual) sel.value = actual;
 }
 
-// ── Pop-up "¿Paciente referido?" al guardar — reemplaza el checkbox que
-// traía el formulario de agendamiento (confundía a recepción). Aparece
-// SIEMPRE que se da "Guardar" (cita nueva o editada). "¿Quién refiere?"
-// lista a todas las doctoras activas del sistema; "¿A cuál dr.?" solo
-// lista el catálogo de Socios B.
+// ── Pop-up "Procedencia del paciente" al guardar — reemplaza el checkbox que
+// traía el formulario de agendamiento (confundía a recepción). Es OBLIGATORIO
+// en TODA consulta nueva (referida o no — pedido explícito de Dani): ya no hay
+// opción de "No"/saltarlo, siempre hay que elegir una de las 4 procedencias.
+// "Canopy" = referido interno → selector con las doctoras/doctores de la
+// clínica. "Otro doctor" = referido externo → campo de texto libre, porque
+// un médico externo no está en el catálogo de doctoras (pedido explícito de
+// Dani: ambos casos son distintos, no deben compartir el mismo campo).
 let _refpopCallback = null;
-function poblarSelectReferidoQuien(valorActual){
-  const sel = document.getElementById('refpop-quien-refiere');
-  if(!sel) return;
-  sel.innerHTML = '<option value="">Seleccionar…</option>' +
-    DOCTORAS.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('');
-  sel.value = valorActual || '';
-}
-function mostrarPasoReferido(n){
-  document.getElementById('refpop-paso1').style.display = n===1 ? '' : 'none';
-  document.getElementById('refpop-paso2').style.display = n===2 ? '' : 'none';
-}
 const REFPOP_MESES_ABREV = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+function refpopMarcarTarjeta(valor){
+  document.querySelectorAll('#refpop-proc-grid .proc-card').forEach(c=>c.classList.toggle('on', c.dataset.v===valor));
+  document.getElementById('refpop-campo-canopy').style.display = valor==='canopy' ? '' : 'none';
+  document.getElementById('refpop-campo-externo').style.display = valor==='otro_doctor' ? '' : 'none';
+}
 function abrirPopupReferido(paciente, fecha, hora, callback){
   _refpopCallback = callback;
   // Fecha corta ("8 de dic.") armada aquí mismo, sin depender de otra función
   // del archivo — eso fue justo lo que rompió el guardado de citas en v194-197
   // (fechaCortaDM no estaba accesible en el momento de guardar).
   const fechaTxt = fecha ? (Number(fecha.slice(8,10)) + ' de ' + REFPOP_MESES_ABREV[Number(fecha.slice(5,7))-1] + '.') : '';
-  const infoTxt = `${paciente} · ${fechaTxt}, ${hora}`;
-  document.getElementById('refpop-paciente-info').textContent = infoTxt;
-  document.getElementById('refpop-paciente-info-2').textContent = infoTxt;
+  document.getElementById('refpop-paciente-info').textContent = `${paciente} · ${fechaTxt}, ${hora}`;
   const existente = modalEditId ? citas.find(x=>x.id===modalEditId) : null;
-  poblarSelectReferidoQuien(existente ? existente.quienRefiere : '');
-  poblarSelectReferido();
-  if(existente) document.getElementById('refpop-a-cual').value = existente.referidoPor || '';
-  mostrarPasoReferido((existente && existente.referidoPor) ? 2 : 1);
+  const procedenciaExistente = existente ? existente.procedenciaPaciente : null;
+  poblarSelectReferido(procedenciaExistente==='canopy' ? existente.referidoPor : '');
+  document.getElementById('refpop-a-cual-externo').value = procedenciaExistente==='otro_doctor' ? (existente.referidoPor||'') : '';
+  refpopMarcarTarjeta(procedenciaExistente);
   document.getElementById('refpop-overlay').classList.add('open');
 }
-function refpopIrAPaso2(){ mostrarPasoReferido(2); }
-function refpopVolverPaso1(){ mostrarPasoReferido(1); }
-function refpopResolverNo(){
+function refpopElegirProcedencia(valor){ refpopMarcarTarjeta(valor); }
+function refpopCancelar(){
   document.getElementById('refpop-overlay').classList.remove('open');
-  const cb = _refpopCallback; _refpopCallback = null;
-  if(cb) cb({quienRefiere:null, referidoPor:null});
+  _refpopCallback = null;
 }
 function refpopResolverSi(){
-  const quienRefiere = document.getElementById('refpop-quien-refiere').value;
-  const referidoPor = document.getElementById('refpop-a-cual').value;
-  if(!quienRefiere || !referidoPor){
-    toast('⚠ Completa quién refiere y a cuál dr.');
+  const tarjetaOn = document.querySelector('#refpop-proc-grid .proc-card.on');
+  const procedenciaPaciente = tarjetaOn ? tarjetaOn.dataset.v : null;
+  if(!procedenciaPaciente){
+    toast('⚠ Elige de dónde viene el paciente');
     return;
+  }
+  let referidoPor = null;
+  if(procedenciaPaciente==='canopy'){
+    referidoPor = document.getElementById('refpop-a-cual-canopy').value;
+    if(!referidoPor){
+      toast('⚠ Elige cuál doctora/doctor de Canopy refiere');
+      return;
+    }
+  }else if(procedenciaPaciente==='otro_doctor'){
+    referidoPor = document.getElementById('refpop-a-cual-externo').value.trim();
+    if(!referidoPor){
+      toast('⚠ Escribe el nombre del doctor externo');
+      return;
+    }
   }
   document.getElementById('refpop-overlay').classList.remove('open');
   const cb = _refpopCallback; _refpopCallback = null;
-  if(cb) cb({quienRefiere, referidoPor});
+  if(cb) cb({procedenciaPaciente, referidoPor});
 }
 
 function toggleCortesiaForm(){
@@ -6968,7 +6987,7 @@ function finalizarConReferido(datosBase){
   const esEdicionDeDoctora = !!modalEditId && sesionActual!=='recepcion';
   if(esEdicionDeDoctora){
     const existente = citas.find(x=>x.id===modalEditId);
-    guardarCitaFinal({...datosBase, referidoPor: existente?existente.referidoPor:null, quienRefiere: existente?existente.quienRefiere:null});
+    guardarCitaFinal({...datosBase, referidoPor: existente?existente.referidoPor:null, procedenciaPaciente: existente?existente.procedenciaPaciente:null});
     return;
   }
   abrirPopupReferido(datosBase.paciente, datosBase.fecha, datosBase.hora, (referidoInfo)=>{
@@ -6977,11 +6996,11 @@ function finalizarConReferido(datosBase){
 }
 
 async function guardarCitaFinal(datos){
-  const {fecha,hora,duracionMin,doctora,prestador,terminalPorServicio,quedoComoPrestador,nombreTutor,paciente,tel,email,servicio,precio,precioDesglose,descuentoPct,cortesia,requiereFactura,notas,referidoPor,quienRefiere} = datos;
+  const {fecha,hora,duracionMin,doctora,prestador,terminalPorServicio,quedoComoPrestador,nombreTutor,paciente,tel,email,servicio,precio,precioDesglose,descuentoPct,cortesia,requiereFactura,notas,referidoPor,procedenciaPaciente} = datos;
   let citaGuardada;
   if(modalEditId){
     const c = citas.find(x=>x.id===modalEditId);
-    Object.assign(c,{fecha,hora,duracionMin,doctora,prestador,nombreTutor,paciente,tel,email,servicio,precio,precioDesglose,descuentoPct,cortesia,notas,referidoPor,quienRefiere});
+    Object.assign(c,{fecha,hora,duracionMin,doctora,prestador,nombreTutor,paciente,tel,email,servicio,precio,precioDesglose,descuentoPct,cortesia,notas,referidoPor,procedenciaPaciente});
     if(!c.pagado) c.terminalPorServicio = terminalPorServicio;
     if(c.pagado) c.requiereFactura = requiereFactura;
     // Si la cita ya se había procesado (aunque quedara pendiente o parcial), el
@@ -6995,7 +7014,7 @@ async function guardarCitaFinal(datos){
     citaGuardada = c;
     toast(quedoComoPrestador ? '✓ Cita actualizada · quedaste como prestador del servicio' : '✓ Cita actualizada');
   }else{
-    const nueva = {id:Date.now(),fecha,hora,duracionMin,doctora,prestador,nombreTutor,paciente,tel,email,servicio,precio,precioDesglose,descuentoPct,cortesia,notas,referidoPor,quienRefiere,estado:nuevaEsSinCita?'llego':'agendado',sinCita:nuevaEsSinCita,cancelada:false,noLlego:false,pagado:false,montoPagado:0,medioPago:'',montoPagado2:null,medioPago2:null,saldoPendiente:0,requiereFactura:false,facturada:false,numeroFactura:null,terminalPago:null,terminalPago2:null,terminalPorServicio:terminalPorServicio};
+    const nueva = {id:Date.now(),fecha,hora,duracionMin,doctora,prestador,nombreTutor,paciente,tel,email,servicio,precio,precioDesglose,descuentoPct,cortesia,notas,referidoPor,procedenciaPaciente,estado:nuevaEsSinCita?'llego':'agendado',sinCita:nuevaEsSinCita,cancelada:false,noLlego:false,pagado:false,montoPagado:0,medioPago:'',montoPagado2:null,medioPago2:null,saldoPendiente:0,requiereFactura:false,facturada:false,numeroFactura:null,terminalPago:null,terminalPago2:null,terminalPorServicio:terminalPorServicio};
     citas.push(nueva);
     citaGuardada = nueva;
     toast('✓ Cita agendada');
@@ -11522,7 +11541,11 @@ function renderPuntoEquilibrio(){
   const gastoCond = gastoCondicionalMensual();
   const puntoEquilibrio = Math.max(0, gastoFijo - aportaciones);
 
-  const meses = mesesRecientesISO(4);
+  // Solo los últimos 2 meses (el cerrado + el actual parcial): el gasto fijo de
+  // hoy no debe proyectarse como si hubiera aplicado igual en meses anteriores
+  // (pedido explícito de Dani — para este ejercicio, el punto de equilibrio
+  // solo tiene sentido comparado contra noviembre/diciembre).
+  const meses = mesesRecientesISO(2);
   const histor = meses.map(m=>{ const r = rangoDeMes(m); return { m, ingreso: ingresoTerminalCanopyEnRango(r.desde, r.hasta) }; });
   const maxHist = Math.max(puntoEquilibrio, ...histor.map(h=>h.ingreso), 1);
   const mesCorto = m => { const [y,mm]=m.split('-').map(Number); return MESES[mm-1].slice(0,3)+'.'; };
@@ -11534,7 +11557,18 @@ function renderPuntoEquilibrio(){
   const cobertura = gastoFijo>0 ? (ingresoTotalUltimo/gastoFijo*100) : 0;
 
   const gastosOrdenados = GASTOS_FIJOS_CANOPY.filter(g=>g.activo && g.tipo==='mensual' && !g.condicional).sort((a,b)=>Number(b.importe_mensual)-Number(a.importe_mensual));
-  const maxGasto = gastosOrdenados.length ? Number(gastosOrdenados[0].importe_mensual) : 1;
+  // Agrupado real por categoría (varios conceptos pueden compartir categoría,
+  // p.ej. "Telecom" = Internet + Mail + Celular) — el chart muestra el total
+  // clusterizado por categoría, y abajo el detalle de cada concepto que lo compone.
+  const porCategoria = {};
+  gastosOrdenados.forEach(g=>{
+    const k = g.categoria;
+    if(!porCategoria[k]) porCategoria[k] = { categoria:k, total:0, items:[] };
+    porCategoria[k].total += Number(g.importe_mensual)||0;
+    porCategoria[k].items.push(g);
+  });
+  const categoriasOrdenadas = Object.values(porCategoria).sort((a,b)=>b.total-a.total);
+  const maxCategoria = categoriasOrdenadas.length ? categoriasOrdenadas[0].total : 1;
   const gastosAmortizados = GASTOS_FIJOS_CANOPY.filter(g=>g.activo && g.tipo!=='mensual');
   const confirmados = APORTACIONES_SOCIOS_B.filter(a=>a.periodo===periodoAport);
   const nConfirmados = confirmados.filter(a=>a.confirmado).length;
@@ -11568,9 +11602,17 @@ function renderPuntoEquilibrio(){
     <div class="fin-2col">
       <div class="cat-card">
         <div class="prod-head"><div class="prod-title" style="font-size:13px">💸 Gasto fijo por categoría</div><div class="prod-period">${money0(gastoFijo)} / mes</div></div>
-        <div class="prod-sub">${gastosOrdenados.length} conceptos</div>
+        <div class="prod-sub">${categoriasOrdenadas.length} categorías · ${gastosOrdenados.length} conceptos</div>
         <div class="gx-bars">
-          ${gastosOrdenados.map(g=>`<div class="gx-row"><b>${esc(g.categoria)}</b><div class="tr"><i style="width:${Math.max(2,Number(g.importe_mensual)/maxGasto*100)}%;background:#1B3A6B"></i></div><span>${money0(g.importe_mensual)}</span></div>`).join('')}
+          ${categoriasOrdenadas.map(c=>`<div class="gx-row"><b>${esc(c.categoria)}</b><div class="tr"><i style="width:${Math.max(2,c.total/maxCategoria*100)}%;background:#1B3A6B"></i></div><span>${money0(c.total)}</span></div>`).join('')}
+        </div>
+        <div class="prod-sub" style="margin-top:12px;">Detalle por concepto</div>
+        <div style="display:flex;flex-direction:column;gap:9px;margin-top:5px;">
+          ${categoriasOrdenadas.map(c=>`
+            <div>
+              <div style="font-size:10px;font-weight:800;color:var(--g6);text-transform:uppercase;letter-spacing:.3px;margin-bottom:3px;">${esc(c.categoria)} <span style="font-weight:600;text-transform:none;letter-spacing:0;">· ${money0(c.total)}</span></div>
+              ${c.items.map(g=>`<div class="fin-doc"><div class="fd-h"><div class="fd-dot" style="background:#2ABFBF"></div><div class="fd-n">${esc(g.concepto)}</div><div class="fin-pill">${money0(g.importe_mensual)}</div></div></div>`).join('')}
+            </div>`).join('')}
         </div>
       </div>
       <div class="prod-card">
