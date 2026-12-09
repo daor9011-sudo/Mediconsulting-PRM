@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2026-12-09-203">
+<meta name="app-version" content="2026-12-09-204">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -1650,6 +1650,15 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
       <div style="font-size:10.5px;color:var(--gray-400);margin-top:3px;">Se puede activar o desactivar en cualquier momento, aunque la cita ya esté pagada — el folio se sigue capturando desde Histórico.</div>
     </div>
     <div class="form-group"><label>Notas (opcional)</label><textarea id="m-notas" rows="2" style="width:100%;font-family:inherit;font-size:13px;padding:8px 10px;border:1px solid var(--gray-200);border-radius:6px;"></textarea></div>
+    <div class="form-group" id="m-procedencia-wrap" style="display:none;background:var(--gray-50);border-radius:8px;padding:10px 12px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+        <div style="font-size:12.5px;">
+          <div style="color:var(--gray-400);font-weight:700;letter-spacing:.2px;">PROCEDENCIA DEL PACIENTE</div>
+          <div id="m-procedencia-texto" style="font-weight:600;margin-top:2px;"></div>
+        </div>
+        <button type="button" class="btn btn-outline" style="padding:6px 12px;font-size:12px;flex-shrink:0;" onclick="editarProcedenciaDesdeModal()">✎ Editar</button>
+      </div>
+    </div>
     <div class="modal-footer">
       <button class="btn btn-gold" onclick="guardarCita()">✓ Guardar</button>
       <button class="btn btn-outline" onclick="cerrarModal()">Cerrar</button>
@@ -2322,7 +2331,7 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
 // Se cambia cada vez que se sube una versión nueva del archivo — es lo que
 // permite detectar cuándo hay una actualización disponible (ver más abajo,
 // revisarVersionNueva).
-const APP_VERSION = '2026-12-09-203';
+const APP_VERSION = '2026-12-09-204';
 // La etiqueta de versión va sin fondo: blanca mientras se ve el login (azul) y gris sobre el fondo claro de la app.
 function ajustarColorVersion(){
   const vf = document.getElementById('version-footer'), lg = document.getElementById('login-screen');
@@ -6633,6 +6642,7 @@ function abrirModal(id, sinCita){
     aplicarBloqueoDinero(puedeEditarDinero(!!c.sinCita, c.doctora));
     const btnCancelar = document.getElementById('btn-cancelar-cita-modal');
     btnCancelar.style.display = c.cancelada ? 'none' : '';
+    actualizarTextoProcedenciaModal(c);
   }else{
     const ahora = new Date();
     document.getElementById('m-fecha').value = fechaActual;
@@ -6659,6 +6669,9 @@ function abrirModal(id, sinCita){
     document.getElementById('m-notas').value = nuevaEsSinCita ? 'Paciente sin cita — llegó directo a recepción' : '';
     aplicarBloqueoDinero(puedeEditarDinero(nuevaEsSinCita));
     document.getElementById('btn-cancelar-cita-modal').style.display = 'none';
+    // Cita nueva: aún no hay procedencia que mostrar/editar — se captura al
+    // guardar, vía el pop-up obligatorio (ver finalizarConReferido).
+    document.getElementById('m-procedencia-wrap').style.display = 'none';
   }
   toggleCortesiaForm();
   actualizarHintPrestador();   // el texto de ayuda de "Prestador" debe verse desde que abre el formulario
@@ -6977,21 +6990,51 @@ function guardarCita(omitirAvisoPrestador){
   finalizarConReferido({fecha,hora,duracionMin,doctora,prestador,terminalPorServicio,quedoComoPrestador,nombreTutor,paciente,tel,email,servicio,precio,precioDesglose,descuentoPct,cortesia,requiereFactura,notas});
 }
 
-// Último paso antes de persistir: se pregunta "¿Paciente referido?" al
-// AGENDAR (cita nueva, cualquier perfil) y siempre que quien guarda es
-// RECEPCIÓN — así reemplaza al checkbox que traía el formulario. Una
-// doctora editando su propia consulta del día a día (no recepción, cita
-// YA existente) no debe verlo cada vez que corrige un dato — en ese caso
-// se conserva el referido que ya tuviera la cita, sin preguntar de nuevo.
+// Último paso antes de persistir: se pregunta "¿Paciente referido?" SOLO al
+// AGENDAR una cita NUEVA (cualquier perfil) — así reemplaza al checkbox que
+// traía el formulario. Editar una cita YA existente (recepción corrigiendo
+// un folio de factura desde Histórico, una doctora ajustando su consulta del
+// día, etc.) NUNCA vuelve a mostrar el pop-up — pedido explícito de Dani,
+// porque interrumpía a recepción al capturar facturas. Se conserva el
+// referido que ya tuviera la cita; para cambiarlo después existe el botón
+// "✎ Editar" junto a "Procedencia del paciente" en el propio modal
+// (editarProcedenciaDesdeModal).
 function finalizarConReferido(datosBase){
-  const esEdicionDeDoctora = !!modalEditId && sesionActual!=='recepcion';
-  if(esEdicionDeDoctora){
+  if(modalEditId){
     const existente = citas.find(x=>x.id===modalEditId);
     guardarCitaFinal({...datosBase, referidoPor: existente?existente.referidoPor:null, procedenciaPaciente: existente?existente.procedenciaPaciente:null});
     return;
   }
   abrirPopupReferido(datosBase.paciente, datosBase.fecha, datosBase.hora, (referidoInfo)=>{
     guardarCitaFinal({...datosBase, ...referidoInfo});
+  });
+}
+
+const PROC_ETIQUETAS = {otro_paciente:'Otro paciente', canopy:'Canopy', redes:'Redes sociales', otro_doctor:'Otro doctor'};
+function actualizarTextoProcedenciaModal(c){
+  const wrap = document.getElementById('m-procedencia-wrap');
+  const texto = document.getElementById('m-procedencia-texto');
+  if(!wrap || !texto) return;
+  const base = PROC_ETIQUETAS[c.procedenciaPaciente] || '— sin capturar —';
+  texto.textContent = (c.procedenciaPaciente==='canopy' || c.procedenciaPaciente==='otro_doctor') && c.referidoPor
+    ? `${base}: ${c.referidoPor}`
+    : base;
+  wrap.style.display = '';
+}
+// Única forma de cambiar la procedencia de una cita YA existente — se abre
+// a propósito desde el botón "✎ Editar" del modal, nunca automáticamente.
+function editarProcedenciaDesdeModal(){
+  if(!modalEditId) return;
+  const c = citas.find(x=>x.id===modalEditId);
+  if(!c) return;
+  abrirPopupReferido(c.paciente, c.fecha, c.hora, async (info)=>{
+    c.procedenciaPaciente = info.procedenciaPaciente;
+    c.referidoPor = info.referidoPor;
+    await guardarLocal(c);
+    actualizarTextoProcedenciaModal(c);
+    if(document.getElementById('section-historico').style.display!=='none') renderHistorico();
+    render();
+    toast('✓ Procedencia actualizada');
   });
 }
 
