@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2026-12-08-197">
+<meta name="app-version" content="2026-12-08-199">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -2290,7 +2290,7 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
 // Se cambia cada vez que se sube una versión nueva del archivo — es lo que
 // permite detectar cuándo hay una actualización disponible (ver más abajo,
 // revisarVersionNueva).
-const APP_VERSION = '2026-12-08-197';
+const APP_VERSION = '2026-12-08-199';
 // La etiqueta de versión va sin fondo: blanca mientras se ve el login (azul) y gris sobre el fondo claro de la app.
 function ajustarColorVersion(){
   const vf = document.getElementById('version-footer'), lg = document.getElementById('login-screen');
@@ -6636,9 +6636,14 @@ function mostrarPasoReferido(n){
   document.getElementById('refpop-paso1').style.display = n===1 ? '' : 'none';
   document.getElementById('refpop-paso2').style.display = n===2 ? '' : 'none';
 }
+const REFPOP_MESES_ABREV = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 function abrirPopupReferido(paciente, fecha, hora, callback){
   _refpopCallback = callback;
-  const infoTxt = `${paciente} · ${fechaCortaDM(fecha)}, ${hora}`;
+  // Fecha corta ("8 de dic.") armada aquí mismo, sin depender de otra función
+  // del archivo — eso fue justo lo que rompió el guardado de citas en v194-197
+  // (fechaCortaDM no estaba accesible en el momento de guardar).
+  const fechaTxt = fecha ? (Number(fecha.slice(8,10)) + ' de ' + REFPOP_MESES_ABREV[Number(fecha.slice(5,7))-1] + '.') : '';
+  const infoTxt = `${paciente} · ${fechaTxt}, ${hora}`;
   document.getElementById('refpop-paciente-info').textContent = infoTxt;
   document.getElementById('refpop-paciente-info-2').textContent = infoTxt;
   const existente = modalEditId ? citas.find(x=>x.id===modalEditId) : null;
@@ -6870,10 +6875,19 @@ function guardarCita(omitirAvisoPrestador){
   finalizarConReferido({fecha,hora,duracionMin,doctora,prestador,terminalPorServicio,quedoComoPrestador,nombreTutor,paciente,tel,email,servicio,precio,precioDesglose,descuentoPct,cortesia,requiereFactura,notas});
 }
 
-// Último paso antes de persistir: SIEMPRE se pregunta "¿Paciente referido?"
-// (cita nueva o editada) antes de llamar a guardarCitaFinal — así reemplaza
-// al checkbox que traía el formulario.
+// Último paso antes de persistir: se pregunta "¿Paciente referido?" al
+// AGENDAR (cita nueva, cualquier perfil) y siempre que quien guarda es
+// RECEPCIÓN — así reemplaza al checkbox que traía el formulario. Una
+// doctora editando su propia consulta del día a día (no recepción, cita
+// YA existente) no debe verlo cada vez que corrige un dato — en ese caso
+// se conserva el referido que ya tuviera la cita, sin preguntar de nuevo.
 function finalizarConReferido(datosBase){
+  const esEdicionDeDoctora = !!modalEditId && sesionActual!=='recepcion';
+  if(esEdicionDeDoctora){
+    const existente = citas.find(x=>x.id===modalEditId);
+    guardarCitaFinal({...datosBase, referidoPor: existente?existente.referidoPor:null, quienRefiere: existente?existente.quienRefiere:null});
+    return;
+  }
   abrirPopupReferido(datosBase.paciente, datosBase.fecha, datosBase.hora, (referidoInfo)=>{
     guardarCitaFinal({...datosBase, ...referidoInfo});
   });
