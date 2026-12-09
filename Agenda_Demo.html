@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2026-12-08-199">
+<meta name="app-version" content="2026-12-09-200">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -1024,6 +1024,30 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
   .sf table.cmp{min-width:620px}
 }
 
+</style>
+<style id="gd-css-equilibrio">
+/* Punto de equilibrio / Simulador — extensiones puntuales al mismo lenguaje visual del Dashboard. */
+.sf .be-row{display:grid;grid-template-columns:48px 1fr auto;gap:10px;align-items:center;padding:5px 0;font-size:12px}
+.sf .be-row .tr{height:11px;border-radius:6px;background:var(--g1);overflow:hidden;position:relative}
+.sf .be-row .tr i{display:block;height:100%;border-radius:6px}
+.sf .be-row .tr .marca{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--gray-800)}
+.sf .simrow-wrap .simrow{display:flex;justify-content:space-between;align-items:center;margin-bottom:0}
+.sf .simrow label{font-size:12.5px;font-weight:800;color:var(--gray-800)}
+.sf .simrow .valv{font-family:var(--font-d);font-weight:800;color:var(--teal)}
+.sf .simrow-wrap input[type=range]{width:100%;accent-color:var(--teal);margin-top:8px}
+.sf .minmax2{display:flex;justify-content:space-between;font-size:10px;color:var(--g4);margin-top:2px}
+.sf .cfg-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid var(--g2);border-radius:9px;padding:8px 10px;margin-bottom:7px;background:var(--w);}
+.sf .cfg-row.off{opacity:.55;}
+.sf .cfg-row input[type=text], .sf .cfg-row input[type=number]{border:1px solid var(--g2);border-radius:6px;padding:5px 8px;font-size:12px;font-family:var(--font-b);color:var(--gray-800);}
+.sf .cfg-row select{border:1px solid var(--g2);border-radius:6px;padding:5px 6px;font-size:11.5px;font-family:var(--font-b);color:var(--gray-800);background:var(--w);}
+.sf .cfg-row label{display:flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;color:var(--g6);white-space:nowrap;cursor:pointer;}
+.sf .cfg-cat{width:108px;font-weight:800!important;}
+.sf .cfg-concepto{flex:1;min-width:120px;}
+.sf .cfg-importe{width:96px;text-align:right;font-weight:800!important;}
+.sf .cfg-dot{width:9px;height:9px;border-radius:50%;flex:none;}
+.sf .cfg-add{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;}
+.sf .cfg-add input{border:1px solid var(--g2);border-radius:7px;padding:7px 9px;font-size:12px;font-family:var(--font-b);}
+.sf .cfg-nombre{min-width:150px;font-weight:800;font-size:12.5px;color:var(--gray-800);}
 </style>
 <style id="version-css">
 #version-footer{color:#6B7789;background:none;text-shadow:none;}
@@ -2290,7 +2314,7 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
 // Se cambia cada vez que se sube una versión nueva del archivo — es lo que
 // permite detectar cuándo hay una actualización disponible (ver más abajo,
 // revisarVersionNueva).
-const APP_VERSION = '2026-12-08-199';
+const APP_VERSION = '2026-12-09-200';
 // La etiqueta de versión va sin fondo: blanca mientras se ve el login (azul) y gris sobre el fondo claro de la app.
 function ajustarColorVersion(){
   const vf = document.getElementById('version-footer'), lg = document.getElementById('login-screen');
@@ -2363,7 +2387,28 @@ function mostrarBannerActualizacion(){
   b.textContent = '🔄 Hay una actualización lista — se aplicará sola en cuanto termines esto';
   document.body.appendChild(b);
 }
+function mostrarBannerActualizacionAtascada(){
+  if(document.getElementById('banner-actualizacion-atascada')) return;
+  const b = document.createElement('div');
+  b.id = 'banner-actualizacion-atascada';
+  b.style.cssText = 'position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#e53e3e;color:#fff;padding:10px 18px;border-radius:8px;font-size:12.5px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,0.25);z-index:9999;cursor:pointer;';
+  b.textContent = '⚠️ No se pudo confirmar la actualización sola — toca aquí para refrescar a mano';
+  b.onclick = () => { window.location.href = location.pathname + '?_r=' + Date.now(); };
+  document.body.appendChild(b);
+}
 let revisionVersionPausadaHasta = 0;
+// Seguro contra recarga infinita: si tras recargar por un "cambio de versión"
+// seguimos viendo el MISMO APP_VERSION actual como "desactualizado" (p.ej. porque
+// alguien olvidó sincronizar el <meta app-version> con la constante APP_VERSION,
+// como pasó una vez), dejamos de recargar solos y avisamos en vez de atrapar al
+// usuario en un ciclo de recargas sin fin.
+const RELOAD_GUARD_KEY = 'canopy_reload_guard_v1';
+function leerGuardaRecarga(){
+  try{ return JSON.parse(sessionStorage.getItem(RELOAD_GUARD_KEY) || 'null'); }catch(e){ return null; }
+}
+function escribirGuardaRecarga(v){
+  try{ sessionStorage.setItem(RELOAD_GUARD_KEY, JSON.stringify(v)); }catch(e){}
+}
 async function revisarVersionNueva(){
   if(versionNuevaPendiente){
     if(!hayModalAbierto()) window.location.href = location.pathname + '?_r=' + Date.now();
@@ -2399,12 +2444,28 @@ async function revisarVersionNueva(){
     const m = html.match(/<meta name="app-version" content="([^"]+)"/) || html.match(/const APP_VERSION\s*=\s*'([^']+)'/);
     console.log('📡 Revisión de versión — actual:', APP_VERSION, '| servidor:', m ? m[1] : '(no encontrada)');
     if(m && m[1] && m[1] !== APP_VERSION){
+      const guarda = leerGuardaRecarga();
+      if(guarda && guarda.version === APP_VERSION && guarda.intentos >= 1){
+        // Ya recargamos una vez con este MISMO APP_VERSION y la página seguía
+        // marcándose como "vieja" — recargar de nuevo no va a arreglarlo (es una
+        // inconsistencia real del archivo publicado). Paramos de insistir.
+        console.warn('📡 Posible versión publicada inconsistente (meta app-version vs APP_VERSION) — se detiene la recarga automática.');
+        revisionVersionPausadaHasta = Date.now() + 60*60*1000;
+        mostrarBannerActualizacionAtascada();
+        return;
+      }
       versionNuevaPendiente = true;
+      escribirGuardaRecarga({ version: APP_VERSION, intentos: (guarda && guarda.version===APP_VERSION ? guarda.intentos+1 : 1) });
       if(!hayModalAbierto()){
         window.location.href = location.pathname + '?_r=' + Date.now();
       }else{
         mostrarBannerActualizacion();
       }
+    }else{
+      // Confirmado que estamos en la versión correcta — limpiamos cualquier
+      // guarda de un ciclo anterior para no arrastrar falsos positivos.
+      const guarda = leerGuardaRecarga();
+      if(guarda) escribirGuardaRecarga(null);
     }
   }catch(e){ console.debug('📡 Revisión de versión: sin conexión por ahora', e); }
 }
@@ -3391,6 +3452,28 @@ async function cargarCatalogoServicios(){
   const { data, error } = await sb.from('catalogo_servicios').select('id,categoria,nombre,precio,activo,terminal_preferida,es_vacuna,es_producto,es_prueba,es_urgencia_referida,monto_prestador_referido');
   if(error){ console.error('Error cargando catálogo de servicios:', error); CATALOGO_SERVICIOS = []; return; }
   CATALOGO_SERVICIOS = data||[];
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// PUNTO DE EQUILIBRIO — gasto fijo mensual de Canopy (Excel de gastos) y
+// aportaciones de Socios B (contribución económica, distinta del catálogo de
+// referidos). Administrable solo por admins, igual patrón que Catálogo/Gastos.
+// Los cálculos que cruzan con el ingreso (sum/filasIngreso/catalogo) viven
+// dentro del módulo de Gastos/Dashboard más abajo — ahí es donde existen esas
+// funciones; aquí solo la carga de datos, que no depende de ese módulo.
+// ═══════════════════════════════════════════════════════════════════════════
+let GASTOS_FIJOS_CANOPY = [];
+let APORTACIONES_SOCIOS_B = [];
+
+async function cargarGastosFijosCanopy(){
+  const { data, error } = await sb.from('gastos_fijos_canopy').select('*').order('orden');
+  if(error){ console.error('Error cargando gastos fijos Canopy:', error); GASTOS_FIJOS_CANOPY = []; return; }
+  GASTOS_FIJOS_CANOPY = data||[];
+}
+async function cargarAportacionesSociosB(){
+  const { data, error } = await sb.from('aportaciones_socios_b').select('*').order('socio');
+  if(error){ console.error('Error cargando aportaciones Socios B:', error); APORTACIONES_SOCIOS_B = []; return; }
+  APORTACIONES_SOCIOS_B = data||[];
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -9666,7 +9749,7 @@ async function iniciarAppDespuesDeLogin(){
   DOCTORAS = (perfilesDoctoras||[]).map(p=>p.nombre).sort((a,b)=>a.localeCompare(b,'es'));
   DOCTORAS.forEach(d=>COLOR_DOCTORA[d]=colorParaDoctora(d));
 
-  await Promise.all([ cargarCitas(), cargarHorarios(), cargarBloqueos(), cargarGestiones(), cargarCatalogoServicios(), cargarPagosEntreMedicos(), cargarCatalogoSociosB() ]);
+  await Promise.all([ cargarCitas(), cargarHorarios(), cargarBloqueos(), cargarGestiones(), cargarCatalogoServicios(), cargarPagosEntreMedicos(), cargarCatalogoSociosB(), cargarGastosFijosCanopy(), cargarAportacionesSociosB() ]);
   avisarPagosPendientesDeVer();
   setTimeout(avisarGoogleCalendarVencido, 1500);
   registrarAccesoApp();
@@ -10147,6 +10230,13 @@ function htmlDashboard(){
       <button type="button" onclick="descargarFlashReportProductividad()" id="btn-flash-report-prod" style="margin-left:auto;background:#fff;color:var(--gray-800);border:1.5px solid #0E8F8F;padding:6px 14px;border-radius:7px;font-size:11px;font-weight:800;cursor:pointer;" title="${adm ? 'Elige una doctora en el filtro para generar su flash report' : 'Genera tu flash report de productividad'}">📄 Flash report de productividad</button>
     </div>
   </div>
+  ${adm ? `<div class="vw-pick" id="dash-sub-pick">
+    <button type="button" data-s="ind" class="on" onclick="GD.dsub('ind')">📊 Indicadores</button>
+    <button type="button" data-s="equilibrio" onclick="GD.dsub('equilibrio')">🎯 Punto de equilibrio</button>
+    <button type="button" data-s="simulador" onclick="GD.dsub('simulador')">🧮 Simulador</button>
+    <button type="button" data-s="config" onclick="GD.dsub('config')">⚙️ Gastos y aportaciones</button>
+  </div>` : ''}
+  <div id="dash-sub-ind">
   ${!adm ? `<div class="sf-aviso">👩‍⚕️ Este es tu Dashboard, ${esc(miNombre())}: tus ingresos contra tus gastos.</div>` : ''}
   <div class="fin-grid" id="dash-fin">
     <div class="fin-card i"><div class="bd"><div class="kpi-label" id="fin-ing-l">Ingreso total</div><div class="kpi-val" id="fin-ing-v">$0</div><div class="fin-sub" id="fin-ing-s"></div></div><div><div class="sp" id="fin-ing-sp"></div><div class="cap">ingreso diario</div></div></div>
@@ -10218,10 +10308,13 @@ function htmlDashboard(){
   </div>
   <div class="fac2" style="margin-bottom:10px"><div class="chart-title"><span>💳 Medios de pago</span></div><div style="height:210px"><canvas id="chartPago"></canvas></div></div>
   <div class="sf-nota">Ingresos = lo cobrado en las citas, a nombre de la doctora dueña del paciente (no cuentan citas canceladas, cortesías ni pendientes de cobro). Gastos = lo registrado en la pestaña 💸 Gastos.</div>
+  </div>
+  ${adm ? `<div id="dash-sub-equilibrio" style="display:none"></div><div id="dash-sub-simulador" style="display:none"></div><div id="dash-sub-config" style="display:none"></div>` : ''}
 </div></div>`;
 }
 function montarDashboard(){
   $id('section-dashboard').innerHTML = htmlDashboard();
+  D.sub = 'ind';
   if(!D.mes) D.mes = hoyISO().slice(0,7);
   const m = $id('dash-mes'); m.min = mesMinimo(); m.max = hoyISO().slice(0,7);
   dashControles(); dashRender();
@@ -11338,8 +11431,403 @@ window.descargarFlashReportVacunas = descargarFlashReportVacunas;
 // Mismo caso para el botón de Dashboard — onclick="descargarFlashReportProductividad()".
 window.descargarFlashReportProductividad = descargarFlashReportProductividad;
 
+// ═══════════════════════════════════════════════════════════════════════════
+// Sub-vista del Dashboard: PUNTO DE EQUILIBRIO — gasto fijo de Canopy vs.
+// aportaciones Socios B + ingreso de terminal Canopy (vacunas/pruebas/
+// procedimientos). Solo admin. Mismo lenguaje visual que "Indicadores"
+// (fin-card, prod-card, cat-card, gx-bars, fin-doc) — nada nuevo que aprender.
+// ═══════════════════════════════════════════════════════════════════════════
+// Gasto fijo mensual "puro" (tipo=mensual, activo, no condicional).
+function gastoFijoMensual(){
+  return sum(GASTOS_FIJOS_CANOPY.filter(g=>g.activo && g.tipo==='mensual' && !g.condicional), g=>Number(g.importe_mensual)||0);
+}
+// Anuales/trimestrales no condicionales, prorrateados a mensual (ej. Contaqi, Google).
+function gastoAmortizadoMensual(){
+  return sum(GASTOS_FIJOS_CANOPY.filter(g=>g.activo && !g.condicional && g.tipo!=='mensual'), g=>{
+    const v = Number(g.importe_mensual)||0;
+    return g.tipo==='anual' ? v/12 : g.tipo==='trimestral' ? v/3 : 0;
+  });
+}
+// Condicionales (ej. bono de desempeño), prorrateados — se muestran aparte, no
+// se incluyen en el punto de equilibrio base salvo que el usuario lo pida.
+function gastoCondicionalMensual(){
+  return sum(GASTOS_FIJOS_CANOPY.filter(g=>g.activo && g.condicional), g=>{
+    const v = Number(g.importe_mensual)||0;
+    return g.tipo==='anual' ? v/12 : g.tipo==='trimestral' ? v/3 : v;
+  });
+}
+function gastoTotalMensual(incluirCondicional){
+  return gastoFijoMensual() + gastoAmortizadoMensual() + (incluirCondicional ? gastoCondicionalMensual() : 0);
+}
+// Aportaciones confirmadas de un periodo ('YYYY-MM'); si no hay datos para ese
+// periodo exacto, cae al periodo más reciente cargado (para no mostrar $0 por
+// no haber capturado el mes en curso todavía).
+function periodoAportacionesMasReciente(){
+  const periodos = [...new Set(APORTACIONES_SOCIOS_B.map(a=>a.periodo))].sort();
+  return periodos.length ? periodos[periodos.length-1] : null;
+}
+function aportacionesDelPeriodo(periodo){
+  const p = periodo || periodoAportacionesMasReciente();
+  return APORTACIONES_SOCIOS_B.filter(a=>a.periodo===p);
+}
+function aportacionesConfirmadasTotal(periodo){
+  return sum(aportacionesDelPeriodo(periodo).filter(a=>a.confirmado), a=>(Number(a.num_aportaciones)||0)*(Number(a.monto_por_aportacion)||0));
+}
+// Ingreso que entra a la "terminal Canopy" (vacunas, pruebas, procedimientos
+// cuyo terminal_preferida en el catálogo es 'canopy') dentro de un rango de
+// fechas — a partir de las mismas filas de ingreso que ya usa el Dashboard,
+// para no duplicar criterios de qué cuenta como cobrado.
+function ingresoTerminalCanopyEnRango(desde, hasta){
+  const enRango = f => (!desde || f >= desde) && (!hasta || f <= hasta);
+  let total = 0;
+  filasIngreso().forEach(r=>{
+    if(!enRango(r.f)) return;
+    r.lineas.forEach(l=>{
+      const srv = catalogo().find(x=>x.nombre===l.srv);
+      if(srv && srv.terminal_preferida==='canopy') total += l.m;
+    });
+  });
+  return total;
+}
+function itemsTerminalCanopyEnRango(desde, hasta){
+  const enRango = f => (!desde || f >= desde) && (!hasta || f <= hasta);
+  let n = 0;
+  filasIngreso().forEach(r=>{
+    if(!enRango(r.f)) return;
+    r.lineas.forEach(l=>{
+      const srv = catalogo().find(x=>x.nombre===l.srv);
+      if(srv && srv.terminal_preferida==='canopy') n++;
+    });
+  });
+  return n;
+}
+
+function mesesRecientesISO(n){
+  const out = []; const hoy = hoyISO();
+  let [y,m] = hoy.slice(0,7).split('-').map(Number);
+  for(let i=0;i<n;i++){ out.unshift(y+'-'+pad(m)); m--; if(m<1){m=12;y--;} }
+  return out;
+}
+function rangoDeMes(mesISO){
+  const [y,m] = mesISO.split('-').map(Number);
+  const hoy = hoyISO();
+  const hasta = (mesISO === hoy.slice(0,7)) ? hoy : mesISO+'-'+pad(diasDelMes(y,m-1));
+  return { desde: mesISO+'-01', hasta };
+}
+function renderPuntoEquilibrio(){
+  const el = $id('dash-sub-equilibrio'); if(!el) return;
+  const periodoAport = periodoAportacionesMasReciente();
+  const aportaciones = aportacionesConfirmadasTotal(periodoAport);
+  const gastoFijo = gastoFijoMensual() + gastoAmortizadoMensual();
+  const gastoCond = gastoCondicionalMensual();
+  const puntoEquilibrio = Math.max(0, gastoFijo - aportaciones);
+
+  const meses = mesesRecientesISO(4);
+  const histor = meses.map(m=>{ const r = rangoDeMes(m); return { m, ingreso: ingresoTerminalCanopyEnRango(r.desde, r.hasta) }; });
+  const maxHist = Math.max(puntoEquilibrio, ...histor.map(h=>h.ingreso), 1);
+  const mesCorto = m => { const [y,mm]=m.split('-').map(Number); return MESES[mm-1].slice(0,3)+'.'; };
+
+  const ultimoCerrado = histor[histor.length-2] || histor[histor.length-1]; // último mes completo
+  const ingresoUltimo = ultimoCerrado.ingreso;
+  const ingresoTotalUltimo = ingresoUltimo + aportaciones;
+  const resultadoUltimo = ingresoTotalUltimo - gastoFijo;
+  const cobertura = gastoFijo>0 ? (ingresoTotalUltimo/gastoFijo*100) : 0;
+
+  const gastosOrdenados = GASTOS_FIJOS_CANOPY.filter(g=>g.activo && g.tipo==='mensual' && !g.condicional).sort((a,b)=>Number(b.importe_mensual)-Number(a.importe_mensual));
+  const maxGasto = gastosOrdenados.length ? Number(gastosOrdenados[0].importe_mensual) : 1;
+  const gastosAmortizados = GASTOS_FIJOS_CANOPY.filter(g=>g.activo && g.tipo!=='mensual');
+  const confirmados = APORTACIONES_SOCIOS_B.filter(a=>a.periodo===periodoAport);
+  const nConfirmados = confirmados.filter(a=>a.confirmado).length;
+
+  el.innerHTML = `
+    <div class="sf-aviso">💡 Ingreso = aportaciones de Socios B + lo que entra a la terminal Canopy (vacunas, pruebas y procedimientos). No incluye el ingreso de consulta que es de cada doctora.</div>
+    <div class="fin-grid">
+      <div class="fin-card i"><div class="bd"><div class="kpi-label">Ingreso total (${esc(mesCorto(ultimoCerrado.m))})</div><div class="kpi-val">${money0(ingresoTotalUltimo)}</div><div class="fin-sub">Aportaciones <b>${money0(aportaciones)}</b> + Canopy <b>${money0(ingresoUltimo)}</b></div></div></div>
+      <div class="fin-card g"><div class="bd"><div class="kpi-label">Gasto fijo mensual</div><div class="kpi-val">${money0(gastoFijo)}</div><div class="fin-sub">${gastosOrdenados.length} conceptos fijos + amortizados</div></div></div>
+      <div class="fin-card m"><div class="bd"><div class="kpi-label">Resultado (${esc(mesCorto(ultimoCerrado.m))})</div><div class="kpi-val" style="color:${resultadoUltimo>=0?'#38a169':'#e53e3e'}">${moneyS(resultadoUltimo)}</div><div class="fin-sub">${gastoFijo>0?(ingresoTotalUltimo/gastoFijo).toFixed(1):'—'}× el punto de equilibrio</div></div></div>
+    </div>
+    <div class="kpi-grid cols3">
+      <div class="kpi-card"><div class="kpi-label">Punto de equilibrio</div><div class="kpi-val">${money0(puntoEquilibrio)}</div><div class="fin-sub">en terminal Canopy, tras restar aportaciones</div></div>
+      <div class="kpi-card"><div class="kpi-label">Aportaciones Socios B</div><div class="kpi-val">${nConfirmados} / ${confirmados.length}</div><div class="fin-sub">confirmados · ${esc(periodoAport||'—')}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Cobertura actual</div><div class="kpi-val" style="color:${cobertura>=100?'#38a169':'#e53e3e'}">${cobertura.toFixed(0)}%</div><div class="fin-sub">ingreso vs. gasto fijo</div></div>
+    </div>
+    <div class="prod-card">
+      <div class="prod-head"><div class="prod-title">📈 Histórico vs. punto de equilibrio</div><div class="prod-period">Terminal Canopy, por mes</div></div>
+      <div class="prod-sub">La línea marca lo que la terminal Canopy debe generar cada mes (ya restadas las aportaciones) para cubrir el gasto fijo</div>
+      <div class="gx-bars">
+        ${histor.map((h,i)=>{
+          const ok = h.ingreso >= puntoEquilibrio;
+          const w = Math.max(3, h.ingreso/maxHist*100);
+          const markPct = Math.min(96, puntoEquilibrio/maxHist*100);
+          const esParcial = i===histor.length-1 && h.m===hoyISO().slice(0,7);
+          return `<div class="be-row"><b>${esc(mesCorto(h.m))}${esParcial?'*':''}</b><div class="tr"><i style="width:${w}%;background:${ok?'#38a169':'#e53e3e'}"></i><div class="marca" style="left:${markPct}%"></div></div><span style="color:${ok?'#38a169':'#e53e3e'};font-weight:800">${money0(h.ingreso)}</span></div>`;
+        }).join('')}
+      </div>
+      <div class="fin-sub" style="margin-top:6px;">*Mes en curso, parcial.</div>
+    </div>
+    <div class="fin-2col">
+      <div class="cat-card">
+        <div class="prod-head"><div class="prod-title" style="font-size:13px">💸 Gasto fijo por categoría</div><div class="prod-period">${money0(gastoFijo)} / mes</div></div>
+        <div class="prod-sub">${gastosOrdenados.length} conceptos</div>
+        <div class="gx-bars">
+          ${gastosOrdenados.map(g=>`<div class="gx-row"><b>${esc(g.categoria)}</b><div class="tr"><i style="width:${Math.max(2,Number(g.importe_mensual)/maxGasto*100)}%;background:#1B3A6B"></i></div><span>${money0(g.importe_mensual)}</span></div>`).join('')}
+        </div>
+      </div>
+      <div class="prod-card">
+        <div class="prod-head"><div class="prod-title">🩺 Aportaciones Socios B</div><div class="prod-period">${esc(periodoAport||'—')}</div></div>
+        <div class="prod-sub">${confirmados.length ? '$'+Number(confirmados[0].monto_por_aportacion).toLocaleString('es-MX')+' por aportación · ' : ''}${nConfirmados} de ${confirmados.length} socios confirmados</div>
+        <div style="display:flex;flex-direction:column;gap:7px;">
+          ${confirmados.map(a=>`<div class="fin-doc"><div class="fd-h"><div class="fd-dot" style="background:${a.confirmado?'#2ABFBF':'#94a3b8'}"></div><div class="fd-n">${esc(a.socio)}${a.especialidad?' · '+esc(a.especialidad):''}</div><div class="fin-pill${a.confirmado?'':' neg'}">${a.confirmado?money0(Number(a.num_aportaciones)*Number(a.monto_por_aportacion)):'pendiente'}</div></div></div>`).join('') || '<div class="fin-sub">Sin aportaciones capturadas para este periodo.</div>'}
+        </div>
+      </div>
+    </div>
+    ${gastosAmortizados.length ? `<div class="fac2" style="margin-top:10px;">
+      <div class="chart-title"><span>📅 Gastos no recurrentes (prorrateados, no están en el gasto fijo base)</span></div>
+      <div class="gx-bars">
+        ${gastosAmortizados.map(g=>{
+          const mensual = g.tipo==='anual' ? Number(g.importe_mensual)/12 : g.tipo==='trimestral' ? Number(g.importe_mensual)/3 : Number(g.importe_mensual);
+          return `<div class="gx-row"><b>${esc(g.concepto)}${g.condicional?' *':''}</b><div class="tr"><i style="width:100%;background:${g.condicional?'#E0703F':'#2F6FD0'}"></i></div><span>${money0(mensual)}/mes</span></div>`;
+        }).join('')}
+      </div>
+      ${gastosAmortizados.some(g=>g.condicional) ? `<div class="fin-sub" style="margin-top:6px;">*Condicional — no se incluye en el punto de equilibrio base.</div>` : ''}
+    </div>` : ''}
+    <div class="sf-nota">Ingreso = aportaciones de Socios B + ventas en terminal Canopy (vacunas, pruebas, procedimientos). No incluye honorarios de consulta de cada doctora. Gasto fijo editable en ⚙️ Configuración.</div>
+  `;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Sub-vista del Dashboard: SIMULADOR FINANCIERO — mismos fin-card que arriba,
+// pero recalculados en vivo con JS a partir de sliders.
+// ═══════════════════════════════════════════════════════════════════════════
+const SIM = {items:null, precio:null, aport:null, gasto:null, bono:false};
+const CFG = {periodo:null};
+function simDefaults(){
+  if(SIM.items!==null) return; // ya inicializado en esta sesión de pantalla
+  // Usamos el último mes CERRADO (no el actual, que está parcial) como base del simulador.
+  const meses = mesesRecientesISO(3);
+  const mesBase = meses[1];
+  const r = rangoDeMes(mesBase);
+  const items = itemsTerminalCanopyEnRango(r.desde, r.hasta);
+  const ingreso = ingresoTerminalCanopyEnRango(r.desde, r.hasta);
+  // Los valores se redondean al múltiplo del "step" de su slider — si no, el
+  // <input type=range> del navegador los re-ajusta solo al primer movimiento
+  // (sanea el value al step más cercano) y el número mostrado en el label deja
+  // de coincidir con lo que de verdad quedó seleccionado en la barra.
+  SIM.items = Math.round((items||0)/5)*5;
+  SIM.precio = items>0 ? Math.round(Math.round(ingreso/items)/10)*10 : 1500;
+  const periodoAport = periodoAportacionesMasReciente();
+  const conf = aportacionesDelPeriodo(periodoAport).filter(a=>a.confirmado);
+  SIM.aport = sum(conf, a=>Number(a.num_aportaciones)||0);
+  SIM.montoAportacion = conf.length ? Number(conf[0].monto_por_aportacion) : 6000;
+  SIM.gasto = Math.round((gastoFijoMensual() + gastoAmortizadoMensual())/500)*500;
+  SIM.mesBase = mesBase;
+}
+function renderSimulador(){
+  const el = $id('dash-sub-simulador'); if(!el) return;
+  simDefaults();
+  const condMensual = gastoCondicionalMensual();
+  el.innerHTML = `
+    <div class="sf-aviso">🧮 Cargado con los valores reales de ${esc(MESES[Number(SIM.mesBase.slice(5,7))-1])} ${SIM.mesBase.slice(0,4)} (último mes cerrado). Muévelos para proyectar otro escenario.</div>
+    <div class="fin-2col">
+      <div class="fac2">
+        <div class="chart-title"><span>Variables</span></div>
+        <div class="simrow-wrap">
+          <div class="simrow"><label>Procedimientos / vacunas al mes</label><span class="valv" id="sim-v-items">${SIM.items}</span></div>
+          <input type="range" id="sim-s-items" min="0" max="${Math.max(700, SIM.items*2)}" value="${SIM.items}" step="5" oninput="GD.simRecalc()">
+          <div class="minmax2"><span>0</span><span>${Math.max(700, SIM.items*2)}</span></div>
+
+          <div class="simrow" style="margin-top:18px;"><label>Precio promedio por procedimiento</label><span class="valv" id="sim-v-precio">${money0(SIM.precio)}</span></div>
+          <input type="range" id="sim-s-precio" min="300" max="${Math.max(3500, SIM.precio*2)}" value="${SIM.precio}" step="10" oninput="GD.simRecalc()">
+          <div class="minmax2"><span>$300</span><span>${money0(Math.max(3500, SIM.precio*2))}</span></div>
+
+          <div class="simrow" style="margin-top:18px;"><label>Aportaciones activas Socios B</label><span class="valv" id="sim-v-aport">${SIM.aport}</span></div>
+          <input type="range" id="sim-s-aport" min="0" max="14" value="${SIM.aport}" step="1" oninput="GD.simRecalc()">
+          <div class="minmax2"><span>0</span><span>14 (${money0(SIM.montoAportacion)} c/u)</span></div>
+
+          <div class="simrow" style="margin-top:18px;"><label>Gasto fijo mensual</label><span class="valv" id="sim-v-gasto">${money0(SIM.gasto)}</span></div>
+          <input type="range" id="sim-s-gasto" min="100000" max="${Math.max(320000, SIM.gasto*1.5)}" value="${SIM.gasto}" step="500" oninput="GD.simRecalc()">
+          <div class="minmax2"><span>$100,000</span><span>${money0(Math.max(320000, SIM.gasto*1.5))}</span></div>
+
+          ${condMensual>0 ? `<div class="kpi-note" style="margin-top:18px;cursor:pointer;" id="sim-toggle-bono" onclick="GD.simToggleBono()">
+            <span id="sim-bono-check">☐</span>&nbsp; Incluir bono trimestral contingente (+${money0(condMensual)}/mes)
+          </div>` : ''}
+        </div>
+      </div>
+      <div>
+        <div class="fin-grid" style="grid-template-columns:1fr;gap:10px;">
+          <div class="fin-card i"><div class="bd"><div class="kpi-label">Ingreso proyectado</div><div class="kpi-val" id="sim-r-ingreso">$0</div><div class="fin-sub">Canopy <span id="sim-r-canopy"></span> + Aportaciones <span id="sim-r-aport"></span></div></div></div>
+          <div class="fin-card g"><div class="bd"><div class="kpi-label">Gasto total</div><div class="kpi-val" id="sim-r-gasto">$0</div><div class="fin-sub" id="sim-r-gasto-sub">Gasto fijo</div></div></div>
+          <div class="fin-card m"><div class="bd"><div class="kpi-label">Resultado mensual</div><div class="kpi-val" id="sim-r-total">$0</div><div class="fin-sub" id="sim-r-total-sub"></div></div></div>
+        </div>
+        <div class="prod-card" style="margin-top:10px;">
+          <div class="prod-head"><div class="prod-title">🎯 Punto de equilibrio con estos supuestos</div></div>
+          <div style="font-family:var(--font-d);font-size:21px;font-weight:800;color:#2ABFBF;" id="sim-r-be-items"></div>
+          <div class="prod-sub" id="sim-r-be-sub" style="margin-bottom:0;"></div>
+        </div>
+      </div>
+    </div>
+  `;
+  simRecalcular();
+}
+function simRecalcular(){
+  const g = id => Number(($id(id)||{}).value||0);
+  const items = g('sim-s-items'), precio = g('sim-s-precio'), aport = g('sim-s-aport'), gastoFijo = g('sim-s-gasto');
+  if($id('sim-v-items')) $id('sim-v-items').textContent = items;
+  if($id('sim-v-precio')) $id('sim-v-precio').textContent = money0(precio);
+  if($id('sim-v-aport')) $id('sim-v-aport').textContent = aport;
+  if($id('sim-v-gasto')) $id('sim-v-gasto').textContent = money0(gastoFijo);
+
+  const ingresoCanopy = items*precio, ingresoAport = aport*(SIM.montoAportacion||6000);
+  const ingresoTotal = ingresoCanopy + ingresoAport;
+  const condMensual = gastoCondicionalMensual();
+  const costoTotal = gastoFijo + (SIM.bono ? condMensual : 0);
+  const resultado = ingresoTotal - costoTotal;
+
+  if($id('sim-r-canopy')) $id('sim-r-canopy').textContent = money0(ingresoCanopy);
+  if($id('sim-r-aport')) $id('sim-r-aport').textContent = money0(ingresoAport);
+  if($id('sim-r-ingreso')) $id('sim-r-ingreso').textContent = money0(ingresoTotal);
+  if($id('sim-r-gasto')) $id('sim-r-gasto').textContent = money0(costoTotal);
+  if($id('sim-r-gasto-sub')) $id('sim-r-gasto-sub').textContent = SIM.bono ? 'Gasto fijo + bono trimestral' : 'Gasto fijo';
+  if($id('sim-r-total')){ $id('sim-r-total').textContent = (resultado>=0?'+':'-')+money0(Math.abs(resultado)); $id('sim-r-total').style.color = resultado>=0 ? '#38a169' : '#e53e3e'; }
+  if($id('sim-r-total-sub')) $id('sim-r-total-sub').textContent = resultado>=0 ? 'Superávit' : 'Déficit';
+
+  const ingresoCanopyNecesario = Math.max(0, costoTotal - ingresoAport);
+  const itemsNecesarios = precio>0 ? Math.ceil(ingresoCanopyNecesario/precio) : 0;
+  if($id('sim-r-be-items')) $id('sim-r-be-items').textContent = itemsNecesarios + ' procedimientos/mes';
+  if($id('sim-r-be-sub')) $id('sim-r-be-sub').textContent = 'o bien ' + money0(ingresoCanopyNecesario) + ' en ingreso de terminal Canopy';
+}
+
+// ═══ Config de Gastos fijos / Aportaciones Socios B (solo admin) ═══
+// Para que Dani pueda actualizar montos mes a mes sin pedírselo a Claude.
+function proximoPeriodo(p){
+  const [y,m] = p.split('-').map(Number);
+  let ny=y, nm=m+1; if(nm>12){ nm=1; ny++; }
+  return ny+'-'+pad(nm);
+}
+
+function renderConfigEquilibrio(){
+  const el = $id('dash-sub-config'); if(!el) return;
+  const periodoActual = periodoAportacionesMasReciente() || hoyISO().slice(0,7);
+  if(!CFG.periodo) CFG.periodo = periodoActual;
+  const gastos = GASTOS_FIJOS_CANOPY.slice().sort((a,b)=> (a.orden||0)-(b.orden||0) || String(a.categoria).localeCompare(String(b.categoria)));
+  const aportaciones = aportacionesDelPeriodo(CFG.periodo);
+  const periodos = [...new Set(APORTACIONES_SOCIOS_B.map(a=>a.periodo))].sort().reverse();
+  if(!periodos.includes(CFG.periodo)) periodos.unshift(CFG.periodo);
+
+  el.innerHTML = `
+    <div class="sf-aviso">⚙️ Aquí puedes actualizar los montos mes a mes sin pedírselo a Claude. Los cambios se reflejan de inmediato en "Punto de equilibrio" y "Simulador".</div>
+    <div class="cat-card" style="margin-bottom:14px;">
+      <div class="chart-title"><span>💸 Gastos fijos de Canopy</span><span class="prod-period">${money0(gastoTotalMensual(false))}/mes (sin condicionales)</span></div>
+      <div>
+        ${gastos.map(g=>`
+          <div class="cfg-row ${g.activo?'':'off'}">
+            <span class="cfg-dot" style="background:${g.activo?'#2ABFBF':'#cbd5e1'}"></span>
+            <input type="text" class="cfg-cat" value="${esc(g.categoria)}" onchange="GD.guardarGasto(${g.id},'categoria',this.value)">
+            <input type="text" class="cfg-concepto" value="${esc(g.concepto)}" onchange="GD.guardarGasto(${g.id},'concepto',this.value)">
+            <select onchange="GD.guardarGasto(${g.id},'tipo',this.value)">
+              <option value="mensual" ${g.tipo==='mensual'?'selected':''}>mensual</option>
+              <option value="trimestral" ${g.tipo==='trimestral'?'selected':''}>trimestral</option>
+              <option value="anual" ${g.tipo==='anual'?'selected':''}>anual</option>
+            </select>
+            <input type="number" class="cfg-importe" value="${Number(g.importe_mensual)||0}" onchange="GD.guardarGasto(${g.id},'importe_mensual',this.value)">
+            <label><input type="checkbox" ${g.condicional?'checked':''} onchange="GD.guardarGasto(${g.id},'condicional',this.checked)"> cond.</label>
+            <label><input type="checkbox" ${g.activo?'checked':''} onchange="GD.guardarGasto(${g.id},'activo',this.checked)"> activo</label>
+          </div>`).join('')}
+      </div>
+      <div class="cfg-add">
+        <input type="text" id="cfg-gasto-cat" placeholder="Categoría">
+        <input type="text" id="cfg-gasto-concepto" placeholder="Concepto" style="flex:1;min-width:140px;">
+        <input type="number" id="cfg-gasto-importe" placeholder="Importe" style="width:100px;">
+        <button type="button" class="btn btn-gold" onclick="GD.agregarGasto()">+ Agregar gasto</button>
+      </div>
+    </div>
+    <div class="cat-card">
+      <div class="chart-title"><span>🤝 Aportaciones Socios B</span>
+        <select onchange="GD.cambiarPeriodoConfig(this.value)" style="border:1px solid var(--g2);border-radius:6px;padding:3px 6px;font-size:11px;">
+          ${periodos.map(p=>`<option value="${p}" ${p===CFG.periodo?'selected':''}>${esc(p)}</option>`).join('')}
+        </select>
+      </div>
+      <div>
+        ${aportaciones.length ? aportaciones.map(a=>`
+          <div class="cfg-row ${a.confirmado?'':'off'}">
+            <span class="cfg-nombre">${esc(a.socio)}${a.especialidad?' · '+esc(a.especialidad):''}</span>
+            <input type="number" style="width:55px;text-align:center;" value="${Number(a.num_aportaciones)||0}" min="0" onchange="GD.guardarAportacion(${a.id},'num_aportaciones',this.value)">
+            <span style="font-size:10.5px;color:var(--g6);">× $</span>
+            <input type="number" style="width:76px;text-align:right;" value="${Number(a.monto_por_aportacion)||0}" min="0" onchange="GD.guardarAportacion(${a.id},'monto_por_aportacion',this.value)">
+            <label style="margin-left:auto;"><input type="checkbox" ${a.confirmado?'checked':''} onchange="GD.guardarAportacion(${a.id},'confirmado',this.checked)"> confirmado</label>
+          </div>`).join('') : `<div class="sf-nota">Sin aportaciones registradas en ${esc(CFG.periodo)}.</div>`}
+      </div>
+      <div class="cfg-add">
+        <button type="button" class="btn btn-gold" onclick="GD.nuevoPeriodoAportaciones()">+ Crear siguiente periodo (copia socios)</button>
+      </div>
+    </div>
+    <div class="sf-nota">Los gastos "anual"/"trimestral" se amortizan automáticamente a mensual en los cálculos. Marca "cond." para bonos que no siempre aplican (no cuentan en el punto de equilibrio base).</div>`;
+}
+
+async function guardarGasto(id, campo, valor){
+  const payload = {};
+  payload[campo] = (campo==='importe_mensual') ? (Number(valor)||0) : (campo==='activo'||campo==='condicional') ? !!valor : valor;
+  payload.actualizado_en = new Date().toISOString();
+  if(typeof currentUser!=='undefined' && currentUser) payload.actualizado_por = currentUser.nombre;
+  const { error } = await sb.from('gastos_fijos_canopy').update(payload).eq('id', id);
+  if(error){ toast('⚠ No se pudo guardar: '+error.message); return; }
+  await cargarGastosFijosCanopy();
+  renderConfigEquilibrio();
+  toast('✓ Gasto actualizado');
+}
+
+async function agregarGasto(){
+  const cat = ($id('cfg-gasto-cat')?.value||'').trim();
+  const concepto = ($id('cfg-gasto-concepto')?.value||'').trim();
+  const importe = Number($id('cfg-gasto-importe')?.value)||0;
+  if(!cat || !concepto){ toast('⚠ Falta categoría o concepto'); return; }
+  const { error } = await sb.from('gastos_fijos_canopy').insert({
+    categoria:cat, concepto, importe_mensual:importe, tipo:'mensual', condicional:false, activo:true,
+    orden: GASTOS_FIJOS_CANOPY.length,
+    actualizado_por: (typeof currentUser!=='undefined' && currentUser) ? currentUser.nombre : null
+  });
+  if(error){ toast('⚠ No se pudo agregar: '+error.message); return; }
+  await cargarGastosFijosCanopy();
+  renderConfigEquilibrio();
+  toast('✓ Gasto agregado');
+}
+
+async function guardarAportacion(id, campo, valor){
+  const payload = {};
+  payload[campo] = (campo==='num_aportaciones'||campo==='monto_por_aportacion') ? (Number(valor)||0) : (campo==='confirmado') ? !!valor : valor;
+  payload.actualizado_en = new Date().toISOString();
+  if(typeof currentUser!=='undefined' && currentUser) payload.actualizado_por = currentUser.nombre;
+  const { error } = await sb.from('aportaciones_socios_b').update(payload).eq('id', id);
+  if(error){ toast('⚠ No se pudo guardar: '+error.message); return; }
+  await cargarAportacionesSociosB();
+  renderConfigEquilibrio();
+  toast('✓ Aportación actualizada');
+}
+
+async function nuevoPeriodoAportaciones(){
+  const base = CFG.periodo || periodoAportacionesMasReciente();
+  if(!base){ toast('⚠ No hay un periodo base del cual copiar'); return; }
+  const nuevo = proximoPeriodo(base);
+  if(aportacionesDelPeriodo(nuevo).length){ CFG.periodo = nuevo; renderConfigEquilibrio(); return; }
+  const filas = aportacionesDelPeriodo(base).map(a=>({
+    socio:a.socio, especialidad:a.especialidad, periodo:nuevo,
+    num_aportaciones:0, monto_por_aportacion:a.monto_por_aportacion, confirmado:false,
+    actualizado_por: (typeof currentUser!=='undefined' && currentUser) ? currentUser.nombre : null
+  }));
+  if(!filas.length){ toast('⚠ El periodo base no tiene socios que copiar'); return; }
+  const { error } = await sb.from('aportaciones_socios_b').insert(filas);
+  if(error){ toast('⚠ No se pudo crear el periodo: '+error.message); return; }
+  await cargarAportacionesSociosB();
+  CFG.periodo = nuevo;
+  renderConfigEquilibrio();
+  toast('✓ Periodo '+nuevo+' creado');
+}
+
+function cambiarPeriodoConfig(p){ CFG.periodo = p; renderConfigEquilibrio(); }
+
 window.GD = {
   aplicarPermisos, abrirGastos, abrirDashboard,
+  guardarGasto, agregarGasto, guardarAportacion, nuevoPeriodoAportaciones, cambiarPeriodoConfig,
   mes(d){ let y=S.mes.y, m=S.mes.m+d; if(m<0){m=11;y--;} if(m>11){m=0;y++;}
     const k = y+'-'+pad(m+1), min = MES_MIN.y+'-'+pad(MES_MIN.m+1), max = hoyISO().slice(0,7);
     if(k < min || k > max){ toast(k > max ? 'Aún no hay gastos de ese mes' : 'No hay gastos tan atrás'); return; }
@@ -11362,6 +11850,21 @@ window.GD = {
   dtipo(v){ D.tipo = v; dashRender(); },
   dtend(m){ D.tend = m; dashControles(); dashRender(); },
   dvista(v){ if(VISTAS_CMP.indexOf(v) < 0) return; D.vista = v; try{ localStorage.setItem('canopy_cmp_vista', v); }catch(e){} dashRender(); },
+  dsub(which){
+    D.sub = which;
+    document.querySelectorAll('#dash-sub-pick button').forEach(b=>b.classList.toggle('on', b.dataset.s===which));
+    const mapa = {ind:'dash-sub-ind', equilibrio:'dash-sub-equilibrio', simulador:'dash-sub-simulador', config:'dash-sub-config'};
+    Object.keys(mapa).forEach(k=>{ const n = $id(mapa[k]); if(n) n.style.display = (k===which) ? '' : 'none'; });
+    if(which==='equilibrio') renderPuntoEquilibrio();
+    if(which==='simulador') renderSimulador();
+    if(which==='config') renderConfigEquilibrio();
+  },
+  simRecalc(){ simRecalcular(); },
+  simToggleBono(){
+    SIM.bono = !SIM.bono;
+    const chk = $id('sim-bono-check'); if(chk) chk.textContent = SIM.bono ? '☑' : '☐';
+    simRecalcular();
+  },
   _S:S, _D:D, _filasIngreso:filasIngreso, _cargarGastos:cargarGastos, _estado:() => ({GASTOS})
 };
 })();
