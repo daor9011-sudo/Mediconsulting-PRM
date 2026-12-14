@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2026-12-14-208">
+<meta name="app-version" content="2026-12-14-210">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -2454,7 +2454,7 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
 // Se cambia cada vez que se sube una versión nueva del archivo — es lo que
 // permite detectar cuándo hay una actualización disponible (ver más abajo,
 // revisarVersionNueva).
-const APP_VERSION = '2026-12-14-208';
+const APP_VERSION = '2026-12-14-210';
 // La etiqueta de versión va sin fondo: blanca mientras se ve el login (azul) y gris sobre el fondo claro de la app.
 function ajustarColorVersion(){
   const vf = document.getElementById('version-footer'), lg = document.getElementById('login-screen');
@@ -5665,13 +5665,13 @@ function enviarRecordatorioWhatsApp(id){
 
 📅 ${fmtDDMMYYYY(c.fecha)}
 🕐 ${c.hora}
-👩‍⚕️ ${c.doctora}
+🩺 ${c.doctora}
 📍 Ubicación:
 Hospital ABC Santa Fe
 Torre de Ginecología y Pediatría, Planta Baja.
 
-🚶‍♂️ ¿Cómo llegar al consultorio?
-Ingrese por la puerta giratoria a la sala de espera (donde están las máquinas expendedoras). Camine hacia adelante: a su izquierda verá los sanitarios y a su derecha encontrará el Consultorio 5 (Canopy Pediatrics) 🌳🐿️🐇
+🚶 ¿Cómo llegar al consultorio?
+Ingrese por la puerta giratoria a la sala de espera (donde están las máquinas expendedoras). Camine hacia adelante: a su izquierda verá los sanitarios y a su derecha encontrará el Consultorio 5 (Canopy Pediatrics) 🌳🐇
 
 ¡La esperamos! 😊`;
   window.open(`https://wa.me/${numero}?text=`+encodeURIComponent(texto), '_blank');
@@ -13118,6 +13118,28 @@ function montarDesempeno(){
         </div>
       </div>
     </div>
+
+    <div class="d-param-overlay" id="d-nuevo-colab-overlay" style="display:none;" onclick="if(event.target.id==='d-nuevo-colab-overlay') desempCerrarNuevoColaborador()">
+      <div class="d-param-modal" style="max-width:420px;">
+        <div class="d-param-head">
+          <div><h2>➕ Nueva colaboradora</h2><div class="s" id="d-nuevo-colab-rol-txt"></div></div>
+          <button class="d-param-close" onclick="desempCerrarNuevoColaborador()">✕</button>
+        </div>
+        <div class="d-param-body">
+          <label style="display:block;font-size:11.5px;font-weight:700;color:var(--d-gray-600);margin-bottom:5px;">Nombre completo</label>
+          <input type="text" id="d-nuevo-colab-nombre" placeholder="Ej. Ana Pérez López" style="width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid var(--d-gray-200);border-radius:9px;font-size:13px;font-family:inherit;margin-bottom:14px;">
+          <label style="display:block;font-size:11.5px;font-weight:700;color:var(--d-gray-600);margin-bottom:5px;">Sueldo mensual</label>
+          <input type="number" id="d-nuevo-colab-sueldo" min="0" step="100" placeholder="$" style="width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid var(--d-gray-200);border-radius:9px;font-size:13px;font-family:inherit;margin-bottom:14px;">
+          <label style="display:block;font-size:11.5px;font-weight:700;color:var(--d-gray-600);margin-bottom:5px;">Fecha de ingreso</label>
+          <input type="date" id="d-nuevo-colab-ingreso" style="width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid var(--d-gray-200);border-radius:9px;font-size:13px;font-family:inherit;">
+          <div style="font-size:11px;color:var(--d-gray-400);margin-top:10px;">Queda registrada también en 💼 Nómina con este puesto y sueldo — puedes ajustarle ahí RFC, CURP u otros datos cuando quieras.</div>
+        </div>
+        <div class="d-param-foot">
+          <button class="d-btn-cancel" onclick="desempCerrarNuevoColaborador()">Cancelar</button>
+          <button class="d-btn-save" onclick="desempGuardarNuevoColaborador()">✓ Agregar</button>
+        </div>
+      </div>
+    </div>
   `;
 }
 
@@ -13134,6 +13156,39 @@ function desempCambiarVista(v){
 
 function desempCambiarPuesto(p){ DESEMP.puesto = p; desempAsegurarColaboradorValido(); desempCargarEvaluacionActual().then(desempRenderEvaluar); }
 function desempCambiarColaborador(id){ DESEMP.colaboradorId = Number(id); desempCargarEvaluacionActual().then(desempRenderEvaluar); }
+
+// Alta rápida de colaboradora desde el propio módulo de Desempeño — crea el
+// registro real en nomina_empleados (mismo que haría Nómina) con el puesto
+// exacto que corresponde a la pestaña actual, para que no haya ambigüedad
+// de texto libre que la deje en la pestaña equivocada.
+function desempAbrirNuevoColaborador(){
+  if(!desempEsAdmin()) return;
+  document.getElementById('d-nuevo-colab-rol-txt').textContent = 'Puesto: ' + (DESEMP.puesto==='enfermeria' ? 'Enfermería' : 'Recepción');
+  document.getElementById('d-nuevo-colab-nombre').value = '';
+  document.getElementById('d-nuevo-colab-sueldo').value = '';
+  document.getElementById('d-nuevo-colab-ingreso').value = fechaLocalISO(new Date());
+  document.getElementById('d-nuevo-colab-overlay').style.display = 'flex';
+}
+function desempCerrarNuevoColaborador(){ document.getElementById('d-nuevo-colab-overlay').style.display = 'none'; }
+async function desempGuardarNuevoColaborador(){
+  const nombre = document.getElementById('d-nuevo-colab-nombre').value.trim();
+  const sueldo = Number(document.getElementById('d-nuevo-colab-sueldo').value);
+  const ingreso = document.getElementById('d-nuevo-colab-ingreso').value || null;
+  if(!nombre){ toast('⚠ Escribe el nombre'); return; }
+  if(!(sueldo > 0)){ toast('⚠ Escribe un sueldo mensual válido'); return; }
+  const puestoTexto = DESEMP.puesto === 'enfermeria' ? 'Enfermería' : 'Recepción';
+  const { data, error } = await sb.from('nomina_empleados').insert({
+    nombre, puesto: puestoTexto, salario_mensual: sueldo, fecha_ingreso: ingreso, orden: DESEMP.colaboradores.length + 1
+  }).select('id').single();
+  if(error){ console.error('[Desempeño] nueva colaboradora:', error); toast('⚠ No se pudo agregar'); return; }
+  toast('✓ Colaboradora agregada');
+  desempCerrarNuevoColaborador();
+  await cargarColaboradoresDesempeno();
+  if(data) DESEMP.colaboradorId = data.id;
+  await desempCargarEvaluacionActual();
+  desempRenderEvaluar();
+  NOM_CARGADO = false; // para que Nómina la recargue fresca la próxima vez que se abra
+}
 function desempCambiarPeriodo(){
   DESEMP.anio = Number(document.getElementById('d-sel-anio').value);
   DESEMP.trimestre = Number(document.getElementById('d-sel-trimestre').value);
@@ -13155,7 +13210,10 @@ function desempRenderEvaluar(){
   const medalla = pct>=95?'🥇':pct>=80?'🥈':pct>=60?'🥉':'🎯';
 
   if(!colaborador){
-    cont.innerHTML = `<div class="d-glass d-vacio">No hay colaboradoras/colaboradores activos de ${DESEMP.puesto==='enfermeria'?'Enfermería':'Secretaria/Recepción'} en Nómina. Agrégalos primero en la pestaña Nómina.</div>`;
+    cont.innerHTML = `<div class="d-glass d-vacio">
+      No hay colaboradoras/colaboradores activos de ${DESEMP.puesto==='enfermeria'?'Enfermería':'Secretaria/Recepción'} en Nómina.
+      ${desempEsAdmin() ? `<div style="margin-top:12px;"><button class="btn btn-outline" onclick="desempAbrirNuevoColaborador()">+ Agregar colaboradora</button></div>` : ' Pídele a Admin que la agregue.'}
+    </div>`;
     return;
   }
 
@@ -13170,6 +13228,7 @@ function desempRenderEvaluar(){
           <select class="d-select" onchange="desempCambiarColaborador(this.value)">
             ${delPuesto.map(c=>`<option value="${c.id}" ${c.id===DESEMP.colaboradorId?'selected':''}>${esc(c.nombre)}</option>`).join('')}
           </select>
+          ${desempEsAdmin() ? `<button class="btn btn-outline" style="font-size:11px;padding:0 10px;" onclick="desempAbrirNuevoColaborador()" title="Agregar una colaboradora nueva a Nómina para este puesto">+ Nueva</button>` : ''}
           <select class="d-select" id="d-sel-trimestre" onchange="desempCambiarPeriodo()">
             ${[1,2,3,4].map(t=>`<option value="${t}" ${t===DESEMP.trimestre?'selected':''}>${desempEtiquetaTrimestre(t)}</option>`).join('')}
           </select>
