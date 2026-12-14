@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2026-12-10-205">
+<meta name="app-version" content="2026-12-14-206">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -1116,6 +1116,127 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
   .nom-t-mes .nom-btn.ic{padding:1px 5px;font-size:10px;}
 }
 </style>
+<style>
+/* ═══════════════════════════════════════════════════════════════════════
+   MÓDULO DE DESEMPEÑO — todo escopado bajo #section-desempeno para no
+   chocar con clases de otros módulos (glass, card, seg, etc. se reusan
+   con los mismos nombres en otras partes de la app).
+   ═══════════════════════════════════════════════════════════════════════ */
+#section-desempeno{--d-gold:#2ABFBF;--d-gold-light:#3DD5D5;--d-gold-bg:#EBF9F9;--d-gold-border:#A8E6E6;
+  --d-gray-50:#F5F8FB;--d-gray-100:#EAF0F6;--d-gray-200:#D0DCEA;--d-gray-400:#8FA8BE;--d-gray-600:#4A6478;--d-gray-800:#1B3A6B;
+  --d-success:#2E7D4F;--d-success-bg:#E9F8EF;--d-warn:#9A6010;--d-warn-bg:#FDF6EC;--d-danger:#C0392B;--d-danger-bg:#FDEDED;
+  padding:18px 20px 60px;}
+#section-desempeno .d-glass{background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.6);border-radius:16px;box-shadow:0 1px 2px rgba(11,22,40,.04),0 16px 34px -14px rgba(11,22,40,.16);padding:20px 22px;position:relative;overflow:hidden;margin-bottom:16px;}
+#section-desempeno .d-glass::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,var(--d-gold),var(--d-gray-800));}
+#section-desempeno .d-top{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:16px;flex-wrap:wrap;gap:14px;}
+#section-desempeno .d-top h1{font-size:20px;font-weight:800;color:var(--d-gray-800);}
+#section-desempeno .d-top .d-tag{color:var(--d-gray-600);font-size:12px;font-weight:600;margin-top:3px;}
+#section-desempeno .d-seg{display:flex;background:var(--d-gray-50);border:1px solid var(--d-gray-200);border-radius:12px;padding:4px;gap:4px;}
+#section-desempeno .d-seg button{font-family:inherit;border:none;background:none;color:var(--d-gray-600);padding:8px 14px;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer;}
+#section-desempeno .d-seg button.on{background:#fff;color:var(--d-gray-800);box-shadow:0 3px 10px rgba(11,22,40,.12);}
+#section-desempeno select.d-select{font-family:inherit;font-size:12.5px;font-weight:700;color:var(--d-gray-800);background:#fff;border:1px solid var(--d-gray-200);border-radius:9px;padding:9px 12px;}
+#section-desempeno .d-btn-param{font-family:inherit;display:flex;align-items:center;gap:6px;background:var(--d-gray-800);color:#fff;border:none;padding:10px 15px;border-radius:12px;font-size:12px;font-weight:700;cursor:pointer;}
+#section-desempeno .d-btn-param:hover{background:#15305c;}
+#section-desempeno .d-kpi-grid{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:14px;margin-bottom:16px;}
+#section-desempeno .d-kpi-hero{display:flex;align-items:center;gap:18px;}
+#section-desempeno .d-ring-wrap{position:relative;flex-shrink:0;}
+#section-desempeno .d-ring{--p:0;width:92px;height:92px;border-radius:50%;background:conic-gradient(var(--d-gold) calc(var(--p)*1%),var(--d-gray-100) 0);display:flex;align-items:center;justify-content:center;}
+#section-desempeno .d-ring-inner{width:72px;height:72px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+#section-desempeno .d-ring-inner .n{font-size:19px;font-weight:800;color:var(--d-gray-800);}
+#section-desempeno .d-ring-inner .l{font-size:8px;font-weight:700;color:var(--d-gray-400);letter-spacing:.4px;}
+#section-desempeno .d-medalla{position:absolute;bottom:-2px;right:-2px;font-size:19px;background:#fff;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(11,22,40,.18);}
+#section-desempeno .d-kpi-hero .d-label{font-size:11px;color:var(--d-gray-600);font-weight:700;}
+#section-desempeno .d-kpi-hero .d-big{font-size:22px;font-weight:800;color:var(--d-gray-800);margin-top:2px;}
+#section-desempeno .d-kpi-hero .d-sub{font-size:10.5px;color:var(--d-gray-400);font-weight:600;margin-top:1px;}
+#section-desempeno .d-kpi-mini{display:flex;flex-direction:column;align-items:flex-start;gap:3px;}
+#section-desempeno .d-kpi-mini .ic{font-size:17px;}
+#section-desempeno .d-kpi-mini .v{font-size:18px;font-weight:800;color:var(--d-gray-800);}
+#section-desempeno .d-kpi-mini .l{font-size:9.5px;color:var(--d-gray-400);font-weight:700;letter-spacing:.2px;}
+#section-desempeno .d-trend-up{font-size:10.5px;color:var(--d-success);font-weight:700;}
+#section-desempeno .d-flame-row{display:flex;gap:2px;}
+#section-desempeno .d-flame{font-size:15px;filter:grayscale(1);opacity:.3;}
+#section-desempeno .d-flame.on{filter:none;opacity:1;}
+#section-desempeno .d-rank-mini{font-size:22px;font-weight:800;color:var(--d-gray-800);}
+#section-desempeno .d-main-grid{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;align-items:start;}
+@media(max-width:900px){#section-desempeno .d-main-grid{grid-template-columns:1fr;} #section-desempeno .d-kpi-grid{grid-template-columns:1fr 1fr;}}
+#section-desempeno .d-card2 h2{font-size:15px;font-weight:800;color:var(--d-gray-800);display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+#section-desempeno .d-card2 h2 .d-sub{font-size:11px;color:var(--d-gray-400);font-weight:600;}
+#section-desempeno .d-ruta-nodos{display:flex;gap:4px;margin-bottom:14px;overflow-x:auto;padding-bottom:4px;}
+#section-desempeno .d-ruta-nodo{width:28px;height:28px;border-radius:50%;background:var(--d-gray-100);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:var(--d-gray-400);flex-shrink:0;border:2px solid #fff;box-shadow:0 1px 3px rgba(11,22,40,.08);}
+#section-desempeno .d-ruta-nodo.c100{background:var(--d-success-bg);color:var(--d-success);box-shadow:0 1px 3px rgba(11,22,40,.08),0 0 0 2px #BEE6CC;}
+#section-desempeno .d-ruta-nodo.c50{background:var(--d-warn-bg);color:var(--d-warn);box-shadow:0 1px 3px rgba(11,22,40,.08),0 0 0 2px #EDD49A;}
+#section-desempeno .d-ruta-nodo.c0{background:var(--d-danger-bg);color:var(--d-danger);box-shadow:0 1px 3px rgba(11,22,40,.08),0 0 0 2px #F5C6C6;}
+#section-desempeno .d-cat-title{font-size:11px;font-weight:800;color:var(--d-gray-400);letter-spacing:.3px;display:flex;align-items:center;gap:6px;margin:12px 0 2px;}
+#section-desempeno .d-cat-title .d-line{flex:1;height:1px;background:var(--d-gray-100);}
+#section-desempeno .d-crit-group{border-bottom:1px solid var(--d-gray-100);}
+#section-desempeno .d-crit-group:last-child{border-bottom:none;}
+#section-desempeno .d-crit{display:flex;align-items:center;gap:12px;padding:11px 2px;cursor:pointer;}
+#section-desempeno .d-crit-ic{width:30px;height:30px;border-radius:9px;background:var(--d-gold-bg);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;}
+#section-desempeno .d-crit-body{flex:1;min-width:0;}
+#section-desempeno .d-crit-nombre{font-size:12.5px;font-weight:700;color:var(--d-gray-800);display:flex;align-items:center;gap:6px;}
+#section-desempeno .d-crit-peso{font-size:10px;color:var(--d-gray-400);font-weight:600;margin-top:1px;}
+#section-desempeno .d-crit-chevron{font-size:9px;color:var(--d-gray-400);transition:transform .18s;flex-shrink:0;}
+#section-desempeno .d-crit-group.abierto .d-crit-chevron{transform:rotate(180deg);color:var(--d-gold);}
+#section-desempeno .d-crit-evidencia{max-height:0;overflow:hidden;transition:max-height .22s ease,padding .22s ease;padding:0 2px 0 54px;}
+#section-desempeno .d-crit-group.abierto .d-crit-evidencia{max-height:160px;padding:0 2px 12px 54px;}
+#section-desempeno .d-crit-evidencia-txt{font-size:11.5px;color:var(--d-gray-600);line-height:1.5;background:var(--d-gray-50);border-left:3px solid var(--d-gold-border);border-radius:0 8px 8px 0;padding:8px 11px;}
+#section-desempeno .d-crit-evidencia-txt b{color:var(--d-gray-800);}
+#section-desempeno .d-crit-switch{display:flex;gap:4px;flex-shrink:0;}
+#section-desempeno .d-crit-switch button{font-family:inherit;width:28px;height:28px;border-radius:8px;border:1px solid var(--d-gray-200);background:#fff;color:var(--d-gray-400);font-size:12px;font-weight:800;cursor:pointer;}
+#section-desempeno .d-crit-switch button[data-v="100"].on{background:var(--d-success-bg);color:var(--d-success);border-color:#BEE6CC;}
+#section-desempeno .d-crit-switch button[data-v="50"].on{background:var(--d-warn-bg);color:var(--d-warn);border-color:#EDD49A;}
+#section-desempeno .d-crit-switch button[data-v="0"].on{background:var(--d-danger-bg);color:var(--d-danger);border-color:#F5C6C6;}
+#section-desempeno .d-side-card h3{font-size:12.5px;font-weight:800;color:var(--d-gray-800);margin-bottom:8px;}
+#section-desempeno .d-badge-row{display:flex;flex-direction:column;gap:8px;}
+#section-desempeno .d-badge{display:flex;align-items:center;gap:9px;background:var(--d-gray-50);border-radius:10px;padding:9px 11px;}
+#section-desempeno .d-badge .ic{font-size:14px;}
+#section-desempeno .d-badge .t{font-size:11.5px;font-weight:700;color:var(--d-gray-800);}
+#section-desempeno .d-badge .s{font-size:10px;color:var(--d-gray-400);font-weight:600;}
+#section-desempeno .d-cta-guardar{width:100%;margin-top:14px;font-family:inherit;background:linear-gradient(135deg,var(--d-gold),#1B9E9E);color:#fff;border:none;padding:12px;border-radius:11px;font-size:13px;font-weight:800;cursor:pointer;}
+#section-desempeno .d-cta-guardar:disabled{opacity:.5;cursor:not-allowed;}
+#section-desempeno .d-logros-card h2{font-size:14px;font-weight:800;color:var(--d-gray-800);display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;padding-bottom:9px;border-bottom:1px solid var(--d-gray-100);}
+#section-desempeno .d-logros-card h2 .d-sub{font-size:10.5px;color:var(--d-gray-400);font-weight:600;}
+#section-desempeno .d-ach-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;}
+#section-desempeno .d-ach{border-radius:13px;padding:13px;text-align:center;border:1.5px dashed var(--d-gray-200);opacity:.5;background:var(--d-gray-50);}
+#section-desempeno .d-ach.unlocked{border-style:solid;border-color:var(--d-gold-border);background:var(--d-gold-bg);opacity:1;}
+#section-desempeno .d-ach .ic{font-size:22px;}
+#section-desempeno .d-ach .t{font-size:10.5px;font-weight:800;color:var(--d-gray-800);margin-top:5px;}
+#section-desempeno .d-ach .s{font-size:9px;color:var(--d-gray-400);margin-top:1px;font-weight:600;}
+@media(max-width:640px){#section-desempeno .d-ach-grid{grid-template-columns:1fr 1fr;}}
+#section-desempeno table.d-tabla{width:100%;border-collapse:collapse;font-size:12.5px;}
+#section-desempeno table.d-tabla th{text-align:left;font-size:10.5px;color:var(--d-gray-400);font-weight:700;padding:8px 10px;border-bottom:1px solid var(--d-gray-100);}
+#section-desempeno table.d-tabla td{padding:9px 10px;border-bottom:1px solid var(--d-gray-100);color:var(--d-gray-800);}
+#section-desempeno table.d-tabla tr:last-child td{border-bottom:none;}
+#section-desempeno .d-pill-rank{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:7px;font-size:11px;font-weight:800;background:var(--d-gray-50);color:var(--d-gray-600);}
+#section-desempeno .d-vacio{text-align:center;padding:30px;color:var(--d-gray-400);font-size:12.5px;}
+/* Panel de Parámetros — Admin */
+#section-desempeno .d-param-overlay{position:fixed;inset:0;background:rgba(11,22,40,.45);backdrop-filter:blur(3px);z-index:300;display:flex;align-items:center;justify-content:center;padding:24px;}
+#section-desempeno .d-param-modal{background:#fff;border-radius:18px;width:100%;max-width:640px;max-height:88vh;display:flex;flex-direction:column;box-shadow:0 30px 70px -20px rgba(11,22,40,.45);overflow:hidden;}
+#section-desempeno .d-param-head{padding:18px 22px;border-bottom:1px solid var(--d-gray-100);display:flex;align-items:center;justify-content:space-between;}
+#section-desempeno .d-param-head h2{font-size:16px;font-weight:800;color:var(--d-gray-800);}
+#section-desempeno .d-param-head .s{font-size:11px;color:var(--d-gray-400);font-weight:600;margin-top:2px;}
+#section-desempeno .d-param-close{background:var(--d-gray-50);border:none;width:30px;height:30px;border-radius:9px;font-size:15px;cursor:pointer;color:var(--d-gray-600);}
+#section-desempeno .d-param-body{padding:18px 22px;overflow-y:auto;}
+#section-desempeno .d-param-bono{display:flex;align-items:center;justify-content:space-between;background:var(--d-gold-bg);border:1px solid var(--d-gold-border);border-radius:12px;padding:12px 16px;margin-bottom:18px;}
+#section-desempeno .d-param-bono .t{font-size:12.5px;font-weight:700;color:var(--d-gray-800);}
+#section-desempeno .d-param-bono .s{font-size:10.5px;color:var(--d-gray-600);margin-top:1px;}
+#section-desempeno .d-param-bono input{width:120px;font-size:15px;font-weight:800;color:var(--d-gray-800);border:1px solid var(--d-gold-border);border-radius:8px;padding:7px 10px;text-align:right;font-family:inherit;}
+#section-desempeno .d-param-tabs{display:flex;gap:4px;background:var(--d-gray-50);border:1px solid var(--d-gray-200);border-radius:10px;padding:4px;margin-bottom:14px;}
+#section-desempeno .d-param-tabs button{flex:1;font-family:inherit;border:none;background:none;padding:7px;border-radius:7px;font-size:11.5px;font-weight:700;color:var(--d-gray-600);cursor:pointer;}
+#section-desempeno .d-param-tabs button.on{background:#fff;color:var(--d-gray-800);box-shadow:0 2px 6px rgba(11,22,40,.1);}
+#section-desempeno .d-param-suma{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-radius:9px;font-size:11.5px;font-weight:700;margin-bottom:10px;}
+#section-desempeno .d-param-suma.ok{background:var(--d-success-bg);color:var(--d-success);}
+#section-desempeno .d-param-suma.bad{background:var(--d-danger-bg);color:var(--d-danger);}
+#section-desempeno .d-param-row{display:flex;align-items:center;gap:12px;padding:9px 2px;border-bottom:1px solid var(--d-gray-100);}
+#section-desempeno .d-param-row:last-child{border-bottom:none;}
+#section-desempeno .d-param-row .nom{flex:1;font-size:12px;font-weight:600;color:var(--d-gray-800);}
+#section-desempeno .d-param-row input{width:64px;font-size:12.5px;font-weight:700;color:var(--d-gray-800);border:1px solid var(--d-gray-200);border-radius:7px;padding:6px 8px;text-align:center;font-family:inherit;}
+#section-desempeno .d-param-row .pct{font-size:11px;color:var(--d-gray-400);font-weight:700;}
+#section-desempeno .d-param-foot{padding:14px 22px;border-top:1px solid var(--d-gray-100);display:flex;justify-content:flex-end;gap:10px;background:var(--d-gray-50);}
+#section-desempeno .d-param-foot .d-btn-cancel{font-family:inherit;background:#fff;border:1px solid var(--d-gray-200);color:var(--d-gray-600);padding:10px 18px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;}
+#section-desempeno .d-param-foot .d-btn-save{font-family:inherit;background:var(--d-gray-800);border:none;color:#fff;padding:10px 18px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;}
+#section-desempeno .d-param-foot .d-btn-save:disabled{background:var(--d-gray-200);color:var(--d-gray-400);cursor:not-allowed;}
+</style>
 </head>
 <body>
 <div id="version-footer" onclick="sincronizarAhora()" title="Toca para actualizar ahora" style="position:fixed;bottom:4px;right:10px;font-size:10px;font-weight:600;z-index:500;cursor:pointer;">v</div>
@@ -1274,6 +1395,7 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
     <button id="tab-inventario" onclick="cambiarSeccion('inventario')" title="Inventario"><span class="tab-ico" style="background:#E67E2226;">📦</span><span class="tab-lbl">Invent.</span></button>
     <button id="tab-prm" onclick="cambiarSeccion('prm')" title="PRM"><span class="tab-ico" style="background:#E8439326;">🎯</span><span class="tab-lbl">PRM</span></button>
     <button id="tab-nomina" style="display:none;" onclick="cambiarSeccion('nomina')" title="Nómina"><span class="tab-ico" style="background:#22A6B326;">💼</span><span class="tab-lbl">Nómina</span></button>
+    <button id="tab-desempeno" style="display:none;" onclick="cambiarSeccion('desempeno')" title="Desempeño"><span class="tab-ico" style="background:#2ABFBF26;">🏆</span><span class="tab-lbl">Desemp.</span></button>
     <button id="tab-faqs" onclick="cambiarSeccion('faqs')" title="Ayuda"><span class="tab-ico" style="background:#7F8C8D26;">❓</span><span class="tab-lbl">Ayuda</span></button>
   </div>
   <div id="cp-rail"><div id="cp-rail-in"></div></div>
@@ -1545,6 +1667,7 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
   <div id="section-gastos" style="display:none;"></div>
 <div id="section-dashboard" style="display:none;"></div>
 <div id="section-nomina" style="display:none;"></div>
+<div id="section-desempeno" style="display:none;"></div>
 <div id="section-faqs" style="display:none">
     <div class="filter-bar" style="align-items:flex-end;">
       <div class="form-group" style="margin:0;flex:1;">
@@ -2331,7 +2454,7 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
 // Se cambia cada vez que se sube una versión nueva del archivo — es lo que
 // permite detectar cuándo hay una actualización disponible (ver más abajo,
 // revisarVersionNueva).
-const APP_VERSION = '2026-12-10-205';
+const APP_VERSION = '2026-12-14-206';
 // La etiqueta de versión va sin fondo: blanca mientras se ve el login (azul) y gris sobre el fondo claro de la app.
 function ajustarColorVersion(){
   const vf = document.getElementById('version-footer'), lg = document.getElementById('login-screen');
@@ -7887,6 +8010,7 @@ function cambiarSeccion(sec){
   document.getElementById('tab-historico').classList.toggle('active', sec==='historico');
   document.getElementById('tab-prm').classList.toggle('active', sec==='prm');
   document.getElementById('tab-nomina').classList.toggle('active', sec==='nomina');
+  document.getElementById('tab-desempeno').classList.toggle('active', sec==='desempeno');
   document.getElementById('tab-faqs').classList.toggle('active', sec==='faqs');
   document.getElementById('tab-inventario').classList.toggle('active', sec==='inventario');
   document.getElementById('section-agenda').style.display = sec==='agenda' ? '' : 'none';
@@ -7896,6 +8020,7 @@ function cambiarSeccion(sec){
   document.getElementById('section-prm').style.display = sec==='prm' ? '' : 'none';
   document.getElementById('section-inventario').style.display = sec==='inventario' ? '' : 'none';
   document.getElementById('section-nomina').style.display = sec==='nomina' ? '' : 'none';
+  document.getElementById('section-desempeno').style.display = sec==='desempeno' ? '' : 'none';
   document.getElementById('section-faqs').style.display = sec==='faqs' ? '' : 'none';
   document.getElementById('tab-gastos').classList.toggle('active', sec==='gastos');
   document.getElementById('tab-dashboard').classList.toggle('active', sec==='dashboard');
@@ -7913,6 +8038,7 @@ function cambiarSeccion(sec){
   if(sec==='faqs') renderFAQs();
   if(sec==='inventario') abrirInventario();
   if(sec==='nomina') abrirNomina();
+  if(sec==='desempeno') abrirDesempeno();
 }
 
 function cambiarModoCierre(m){
@@ -9903,6 +10029,7 @@ async function iniciarAppDespuesDeLogin(){
   document.getElementById('btn-servicios-header').style.display = (currentUser.esAdmin || currentUser.puedeServicios) ? '' : 'none';
   document.getElementById('tab-nomina').style.display = currentUser.esAdmin ? '' : 'none';
   document.getElementById('tab-referidos').style.display = currentUser.esAdmin ? '' : 'none';
+  document.getElementById('tab-desempeno').style.display = (currentUser.esAdmin || SOCIOS_A_NOMBRES.includes(currentUser.nombre)) ? '' : 'none';
   if(window.GD) GD.aplicarPermisos();   // Gastos y Dashboard: administración y doctoras (cada doctora, solo lo suyo)
 
   initSelects();
@@ -12816,13 +12943,416 @@ function abrirNomina(){
   cargarNominas();
 }
 
+// ═══════════════════════════════════════════════════════════════════════════
+// MÓDULO DE DESEMPEÑO — bono trimestral de productividad (Enfermería/Secretaria).
+// Acceso: Admin y Socios A evalúan y ven reportes; el panel ⚙️ Parámetros
+// (monto del bono y pesos %) es exclusivo de Admin. Tablas en Supabase:
+// desempeno_criterios, desempeno_bono_config, desempeno_evaluaciones.
+// Los colaboradores (enfermeras/secretarias) viven en nomina_empleados.
+// ═══════════════════════════════════════════════════════════════════════════
+let DESEMP = {
+  montado:false, vista:'evaluar', puesto:'enfermeria',
+  criterios:{enfermeria:[], secretaria:[]}, bonoBase:1500,
+  colaboradores:[], colaboradorId:null, anio:null, trimestre:null,
+  calif:{}, critAbiertos:new Set(), evalActualId:null, paramPuesto:'enfermeria'
+};
+function desempEsAdmin(){ return !!(currentUser && currentUser.esAdmin); }
+function desempTienePermiso(){ return !!(currentUser && (currentUser.esAdmin || SOCIOS_A_NOMBRES.includes(currentUser.nombre))); }
+function desempTrimestreActual(){ const hoy = new Date(); return { anio: hoy.getFullYear(), trimestre: Math.floor(hoy.getMonth()/3)+1 }; }
+function desempEtiquetaTrimestre(t){ return ['Q1 (ene–mar)','Q2 (abr–jun)','Q3 (jul–sep)','Q4 (oct–dic)'][t-1]; }
+function desempAniosDisponibles(){ const actual = new Date().getFullYear(); const arr=[]; for(let y=actual; y>=actual-2; y--) arr.push(y); return arr; }
+function agruparCriteriosPorCategoria(items){
+  const grupos = [];
+  (items||[]).forEach(c=>{
+    let g = grupos.find(x=>x.categoria===c.categoria);
+    if(!g){ g = { categoria:c.categoria, icono:c.icono_categoria||'🗂️', items:[] }; grupos.push(g); }
+    g.items.push(c);
+  });
+  return grupos;
+}
+
+async function abrirDesempeno(){
+  if(!desempTienePermiso()){ toast('⚠ Este módulo es solo para Socios A y Administración'); cambiarSeccion('agenda'); return; }
+  if(!DESEMP.montado) montarDesempeno();
+  document.getElementById('d-btn-param').style.display = desempEsAdmin() ? '' : 'none';
+  await Promise.all([ cargarCriteriosDesempeno(), cargarBonoConfigDesempeno(), cargarColaboradoresDesempeno() ]);
+  if(!DESEMP.anio){ const t = desempTrimestreActual(); DESEMP.anio = t.anio; DESEMP.trimestre = t.trimestre; }
+  desempAsegurarColaboradorValido();
+  await desempCargarEvaluacionActual();
+  desempCambiarVista(DESEMP.vista);
+}
+
+function desempAsegurarColaboradorValido(){
+  const delPuesto = DESEMP.colaboradores.filter(c=>c.puesto===DESEMP.puesto);
+  if(!delPuesto.some(c=>c.id===DESEMP.colaboradorId)) DESEMP.colaboradorId = delPuesto[0] ? delPuesto[0].id : null;
+}
+
+async function cargarCriteriosDesempeno(){
+  const { data, error } = await sb.from('desempeno_criterios').select('*').order('orden');
+  if(error){ console.error('[Desempeño] criterios:', error); return; }
+  DESEMP.criterios.enfermeria = (data||[]).filter(c=>c.puesto==='enfermeria');
+  DESEMP.criterios.secretaria = (data||[]).filter(c=>c.puesto==='secretaria');
+}
+async function cargarBonoConfigDesempeno(){
+  const { data, error } = await sb.from('desempeno_bono_config').select('monto_base').eq('id',1).maybeSingle();
+  if(error){ console.error('[Desempeño] bono config:', error); return; }
+  if(data) DESEMP.bonoBase = Number(data.monto_base);
+}
+async function cargarColaboradoresDesempeno(){
+  const { data, error } = await sb.from('nomina_empleados').select('id,nombre,puesto,activo').eq('activo', true).order('nombre');
+  if(error){ console.error('[Desempeño] colaboradores:', error); DESEMP.colaboradores=[]; return; }
+  DESEMP.colaboradores = (data||[]).map(e=>({ id:e.id, nombre:e.nombre, puesto: e.puesto==='Enfermería' ? 'enfermeria' : 'secretaria' }));
+}
+async function desempCargarEvaluacionActual(){
+  DESEMP.calif = {}; DESEMP.evalActualId = null;
+  if(!DESEMP.colaboradorId) return;
+  const { data, error } = await sb.from('desempeno_evaluaciones').select('*')
+    .eq('empleado_id', DESEMP.colaboradorId).eq('anio', DESEMP.anio).eq('trimestre', DESEMP.trimestre).maybeSingle();
+  if(error){ console.error('[Desempeño] evaluación:', error); return; }
+  if(data){ DESEMP.evalActualId = data.id; DESEMP.calif = data.calificaciones || {}; }
+}
+
+function montarDesempeno(){
+  DESEMP.montado = true;
+  document.getElementById('section-desempeno').innerHTML = `
+    <div class="d-glass" style="padding:14px 18px;margin-bottom:14px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+        <div>
+          <h1 style="font-size:18px;font-weight:800;color:var(--d-gray-800);">🏆 Módulo de Desempeño</h1>
+          <div class="d-tag">Bono trimestral de productividad · Enfermería y Secretaria</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div class="d-seg" id="d-vista-seg">
+            <button class="on" data-v="evaluar" onclick="desempCambiarVista('evaluar')">📝 Evaluar</button>
+            <button data-v="ranking" onclick="desempCambiarVista('ranking')">🏅 Ranking</button>
+            <button data-v="historico" onclick="desempCambiarVista('historico')">📈 Histórico</button>
+          </div>
+          <button class="d-btn-param" id="d-btn-param" onclick="desempAbrirParametros()" style="display:none;" title="Solo Admin">⚙️ Parámetros</button>
+        </div>
+      </div>
+    </div>
+    <div id="d-vista-evaluar"></div>
+    <div id="d-vista-ranking" style="display:none;"></div>
+    <div id="d-vista-historico" style="display:none;"></div>
+
+    <div class="d-param-overlay" id="d-param-overlay" style="display:none;" onclick="if(event.target.id==='d-param-overlay') desempCerrarParametros()">
+      <div class="d-param-modal">
+        <div class="d-param-head">
+          <div><h2>⚙️ Parámetros del bono</h2><div class="s">Monto base y pesos por criterio — solo Admin</div></div>
+          <button class="d-param-close" onclick="desempCerrarParametros()">✕</button>
+        </div>
+        <div class="d-param-body">
+          <div class="d-param-bono">
+            <div><div class="t">Monto máximo del bono (100%)</div><div class="s">Se aplica a Enfermería y Secretaria</div></div>
+            <div style="display:flex;align-items:center;gap:4px;"><span style="font-weight:800;color:var(--d-gray-800);">$</span>
+              <input type="number" id="d-param-bono-input" min="0" step="50" oninput="desempActualizarSumaParam()"></div>
+          </div>
+          <div class="d-param-tabs">
+            <button class="on" data-v="enfermeria" onclick="desempCambiarPuestoParam('enfermeria')">🩹 Enfermería</button>
+            <button data-v="secretaria" onclick="desempCambiarPuestoParam('secretaria')">💁 Secretaria</button>
+          </div>
+          <div class="d-param-suma" id="d-param-suma"></div>
+          <div id="d-param-criterios"></div>
+        </div>
+        <div class="d-param-foot">
+          <button class="d-btn-cancel" onclick="desempCerrarParametros()">Cancelar</button>
+          <button class="d-btn-save" id="d-param-btn-guardar" onclick="desempGuardarParametros()">✓ Guardar cambios</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function desempCambiarVista(v){
+  DESEMP.vista = v;
+  document.querySelectorAll('#d-vista-seg button').forEach(b=>b.classList.toggle('on', b.dataset.v===v));
+  document.getElementById('d-vista-evaluar').style.display = v==='evaluar' ? '' : 'none';
+  document.getElementById('d-vista-ranking').style.display = v==='ranking' ? '' : 'none';
+  document.getElementById('d-vista-historico').style.display = v==='historico' ? '' : 'none';
+  if(v==='evaluar') desempRenderEvaluar();
+  if(v==='ranking') desempRenderRanking();
+  if(v==='historico') desempRenderHistorico();
+}
+
+function desempCambiarPuesto(p){ DESEMP.puesto = p; desempAsegurarColaboradorValido(); desempCargarEvaluacionActual().then(desempRenderEvaluar); }
+function desempCambiarColaborador(id){ DESEMP.colaboradorId = Number(id); desempCargarEvaluacionActual().then(desempRenderEvaluar); }
+function desempCambiarPeriodo(){
+  DESEMP.anio = Number(document.getElementById('d-sel-anio').value);
+  DESEMP.trimestre = Number(document.getElementById('d-sel-trimestre').value);
+  desempCargarEvaluacionActual().then(desempRenderEvaluar);
+}
+function desempToggleCriterio(n){ if(DESEMP.critAbiertos.has(n)) DESEMP.critAbiertos.delete(n); else DESEMP.critAbiertos.add(n); desempRenderEvaluar(); }
+function desempMarcar(n, v, ev){ if(ev) ev.stopPropagation(); DESEMP.calif[n]=v; desempRenderEvaluar(); }
+
+function desempRenderEvaluar(){
+  const cont = document.getElementById('d-vista-evaluar');
+  const delPuesto = DESEMP.colaboradores.filter(c=>c.puesto===DESEMP.puesto);
+  const colaborador = DESEMP.colaboradores.find(c=>c.id===DESEMP.colaboradorId);
+  const crits = DESEMP.criterios[DESEMP.puesto] || [];
+  const grupos = agruparCriteriosPorCategoria(crits);
+  let total=0, n=0, perfectos=0;
+  crits.forEach(c=>{ const v = DESEMP.calif[c.n]; if(v!==undefined && v!==null){ total += c.peso*(v/100); n++; if(v===100) perfectos++; } });
+  const pct = Math.round(total);
+  const monto = (total/100*DESEMP.bonoBase);
+  const medalla = pct>=95?'🥇':pct>=80?'🥈':pct>=60?'🥉':'🎯';
+
+  if(!colaborador){
+    cont.innerHTML = `<div class="d-glass d-vacio">No hay colaboradoras/colaboradores activos de ${DESEMP.puesto==='enfermeria'?'Enfermería':'Secretaria/Recepción'} en Nómina. Agrégalos primero en la pestaña Nómina.</div>`;
+    return;
+  }
+
+  cont.innerHTML = `
+    <div class="d-glass" style="padding:14px 18px;">
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;">
+        <div class="d-seg">
+          <button class="${DESEMP.puesto==='enfermeria'?'on':''}" onclick="desempCambiarPuesto('enfermeria')">🩹 Enfermería</button>
+          <button class="${DESEMP.puesto==='secretaria'?'on':''}" onclick="desempCambiarPuesto('secretaria')">💁 Secretaria</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <select class="d-select" onchange="desempCambiarColaborador(this.value)">
+            ${delPuesto.map(c=>`<option value="${c.id}" ${c.id===DESEMP.colaboradorId?'selected':''}>${esc(c.nombre)}</option>`).join('')}
+          </select>
+          <select class="d-select" id="d-sel-trimestre" onchange="desempCambiarPeriodo()">
+            ${[1,2,3,4].map(t=>`<option value="${t}" ${t===DESEMP.trimestre?'selected':''}>${desempEtiquetaTrimestre(t)}</option>`).join('')}
+          </select>
+          <select class="d-select" id="d-sel-anio" onchange="desempCambiarPeriodo()">
+            ${desempAniosDisponibles().map(y=>`<option value="${y}" ${y===DESEMP.anio?'selected':''}>${y}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-kpi-grid">
+      <div class="d-glass d-kpi-hero">
+        <div class="d-ring-wrap">
+          <div class="d-ring" style="--p:${pct};"><div class="d-ring-inner"><div class="n">${pct}%</div><div class="l">PONDERADO</div></div></div>
+          <div class="d-medalla">${medalla}</div>
+        </div>
+        <div>
+          <div class="d-label">Bono proyectado del trimestre</div>
+          <div class="d-big">${money(monto)}</div>
+          <div class="d-sub">de ${money(DESEMP.bonoBase)} MXN posibles</div>
+        </div>
+      </div>
+      <div class="d-glass d-kpi-mini">
+        <div class="ic">📋</div><div class="v">${n} / ${crits.length}</div><div class="l">CRITERIOS CALIFICADOS</div>
+      </div>
+      <div class="d-glass d-kpi-mini">
+        <div class="ic">✨</div><div class="v">${perfectos}</div><div class="l">EN "CUMPLE" (100%)</div>
+      </div>
+      <div class="d-glass d-kpi-mini">
+        <div class="ic">🗓️</div><div class="v">${desempEtiquetaTrimestre(DESEMP.trimestre).split(' ')[0]} ${DESEMP.anio}</div><div class="l">PERIODO EVALUADO</div>
+      </div>
+    </div>
+
+    <div class="d-main-grid">
+      <div class="d-glass d-card2">
+        <h2><span>Checklist de ${DESEMP.puesto==='enfermeria'?'Enfermería':'Secretaria / Recepción'}</span><span class="d-sub">${esc(colaborador.nombre)}</span></h2>
+        <div class="d-ruta-nodos">${crits.map(c=>{
+          const v = DESEMP.calif[c.n]; const clase = v===100?'c100':v===50?'c50':v===0?'c0':'';
+          const ico = v===100?'✓':v===50?'½':v===0?'✕':c.n;
+          return `<div class="d-ruta-nodo ${clase}" title="${esc(c.nombre)}">${ico}</div>`;
+        }).join('')}</div>
+        ${grupos.map(g=>`
+          <div class="d-cat-title">${g.icono} ${esc(g.categoria.toUpperCase())}<div class="d-line"></div></div>
+          ${g.items.map(c=>`
+            <div class="d-crit-group ${DESEMP.critAbiertos.has(c.n)?'abierto':''}">
+              <div class="d-crit" onclick="desempToggleCriterio(${c.n})">
+                <div class="d-crit-ic">${c.icono||'•'}</div>
+                <div class="d-crit-body">
+                  <div class="d-crit-nombre">${esc(c.nombre)}<span class="d-crit-chevron">▾</span></div>
+                  <div class="d-crit-peso">Peso ${c.peso}% · toca para ver qué se evalúa</div>
+                </div>
+                <div class="d-crit-switch" onclick="event.stopPropagation()">
+                  <button data-v="100" class="${DESEMP.calif[c.n]===100?'on':''}" onclick="desempMarcar(${c.n},100,event)">✓</button>
+                  <button data-v="50" class="${DESEMP.calif[c.n]===50?'on':''}" onclick="desempMarcar(${c.n},50,event)">½</button>
+                  <button data-v="0" class="${DESEMP.calif[c.n]===0?'on':''}" onclick="desempMarcar(${c.n},0,event)">✕</button>
+                </div>
+              </div>
+              <div class="d-crit-evidencia"><div class="d-crit-evidencia-txt"><b>Cómo se mide:</b> ${esc(c.evidencia||'—')}</div></div>
+            </div>
+          `).join('')}
+        `).join('')}
+      </div>
+      <div class="d-glass d-side-card">
+        <h3>Fórmula</h3>
+        <div class="d-badge" style="flex-direction:column;align-items:flex-start;gap:4px;">
+          <div class="t">${pct}% × ${money(DESEMP.bonoBase)}</div>
+          <div class="s">= ${money(monto)} MXN a pagar</div>
+        </div>
+        ${DESEMP.evalActualId
+          ? `<div class="d-badge" style="margin-top:8px;"><div class="ic">✅</div><div><div class="t">Evaluación guardada</div><div class="s">Puedes corregirla y guardar de nuevo</div></div></div>`
+          : `<div class="d-badge" style="margin-top:8px;"><div class="ic">📝</div><div><div class="t">Sin guardar aún</div><div class="s">Este periodo todavía no tiene evaluación</div></div></div>`}
+        <button class="d-cta-guardar" ${n<crits.length?'disabled':''} onclick="desempGuardarEvaluacion()">✓ Guardar evaluación</button>
+        ${n<crits.length?`<div style="font-size:10.5px;color:var(--d-gray-400);margin-top:6px;text-align:center;">Califica los ${crits.length} criterios para poder guardar</div>`:''}
+      </div>
+    </div>
+  `;
+}
+
+async function desempGuardarEvaluacion(){
+  const crits = DESEMP.criterios[DESEMP.puesto] || [];
+  if(!crits.length || crits.some(c=>DESEMP.calif[c.n]===undefined)){ toast('⚠ Faltan criterios por calificar'); return; }
+  let total=0; crits.forEach(c=>{ total += c.peso*(DESEMP.calif[c.n]/100); });
+  const pct = Math.round(total*100)/100;
+  const monto = Math.round((total/100*DESEMP.bonoBase)*100)/100;
+  const payload = {
+    empleado_id: DESEMP.colaboradorId, puesto: DESEMP.puesto, anio: DESEMP.anio, trimestre: DESEMP.trimestre,
+    calificaciones: DESEMP.calif, puntaje_ponderado: pct, monto_bono: monto,
+    evaluado_por: (currentUser && currentUser.nombre) || sesionActual,
+    actualizado_en: new Date().toISOString()
+  };
+  const { data, error } = await sb.from('desempeno_evaluaciones').upsert(payload, { onConflict:'empleado_id,anio,trimestre' }).select().single();
+  if(error){ console.error('[Desempeño] guardar evaluación:', error); toast('⚠ No se pudo guardar la evaluación'); return; }
+  DESEMP.evalActualId = data.id;
+  toast('✓ Evaluación guardada — '+money(monto)+' MXN');
+  desempRenderEvaluar();
+}
+
+async function desempRenderRanking(){
+  const cont = document.getElementById('d-vista-ranking');
+  if(!DESEMP.anio){ const t = desempTrimestreActual(); DESEMP.anio = t.anio; DESEMP.trimestre = t.trimestre; }
+  cont.innerHTML = `<div class="d-glass d-vacio">Cargando ranking…</div>`;
+  const { data, error } = await sb.from('desempeno_evaluaciones').select('*').eq('anio', DESEMP.anio).eq('trimestre', DESEMP.trimestre);
+  if(error){ console.error('[Desempeño] ranking:', error); cont.innerHTML = `<div class="d-glass d-vacio">No se pudo cargar el ranking.</div>`; return; }
+  const porEmpleado = {}; (data||[]).forEach(e=>{ porEmpleado[e.empleado_id]=e; });
+  const filas = ['enfermeria','secretaria'].map(puesto=>{
+    const equipo = DESEMP.colaboradores.filter(c=>c.puesto===puesto)
+      .map(c=>({ ...c, ev: porEmpleado[c.id]||null }))
+      .sort((a,b)=> (b.ev?Number(b.ev.puntaje_ponderado):-1) - (a.ev?Number(a.ev.puntaje_ponderado):-1) );
+    return { puesto, equipo };
+  });
+  cont.innerHTML = `
+    <div class="d-glass" style="padding:14px 18px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+      <div style="font-weight:800;color:var(--d-gray-800);font-size:13px;">🏅 Ranking del equipo</div>
+      <div style="display:flex;gap:8px;">
+        <select class="d-select" id="d-sel-trimestre-r" onchange="desempCambiarPeriodoRanking()">${[1,2,3,4].map(t=>`<option value="${t}" ${t===DESEMP.trimestre?'selected':''}>${desempEtiquetaTrimestre(t)}</option>`).join('')}</select>
+        <select class="d-select" id="d-sel-anio-r" onchange="desempCambiarPeriodoRanking()">${desempAniosDisponibles().map(y=>`<option value="${y}" ${y===DESEMP.anio?'selected':''}>${y}</option>`).join('')}</select>
+      </div>
+    </div>
+    ${filas.map(f=>`
+      <div class="d-glass" style="padding:14px 18px;">
+        <h2 style="font-size:13.5px;font-weight:800;color:var(--d-gray-800);margin-bottom:10px;">${f.puesto==='enfermeria'?'🩹 Enfermería':'💁 Secretaria / Recepción'}</h2>
+        ${f.equipo.length ? `
+        <table class="d-tabla">
+          <thead><tr><th>#</th><th>Nombre</th><th>Puntaje</th><th>Bono</th><th>Estado</th></tr></thead>
+          <tbody>
+            ${f.equipo.map((c,i)=>`
+              <tr>
+                <td><span class="d-pill-rank">${i+1}</span></td>
+                <td>${esc(c.nombre)}</td>
+                <td>${c.ev? Math.round(c.ev.puntaje_ponderado)+'%' : '—'}</td>
+                <td>${c.ev? money(c.ev.monto_bono) : '—'}</td>
+                <td>${c.ev? '<span style="color:var(--d-success);font-weight:700;">✓ Evaluado</span>' : '<span style="color:var(--d-gray-400);">Sin evaluar</span>'}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>` : `<div class="d-vacio">Sin colaboradoras/colaboradores activos en este puesto.</div>`}
+      </div>
+    `).join('')}
+  `;
+}
+function desempCambiarPeriodoRanking(){
+  DESEMP.anio = Number(document.getElementById('d-sel-anio-r').value);
+  DESEMP.trimestre = Number(document.getElementById('d-sel-trimestre-r').value);
+  desempRenderRanking();
+}
+
+async function desempRenderHistorico(){
+  const cont = document.getElementById('d-vista-historico');
+  desempAsegurarColaboradorValido();
+  const delPuesto = DESEMP.colaboradores.filter(c=>c.puesto===DESEMP.puesto);
+  const colaborador = DESEMP.colaboradores.find(c=>c.id===DESEMP.colaboradorId);
+  if(!colaborador){ cont.innerHTML = `<div class="d-glass d-vacio">Sin colaboradoras/colaboradores activos.</div>`; return; }
+  cont.innerHTML = `<div class="d-glass d-vacio">Cargando histórico…</div>`;
+  const { data, error } = await sb.from('desempeno_evaluaciones').select('*').eq('empleado_id', DESEMP.colaboradorId).order('anio',{ascending:false}).order('trimestre',{ascending:false});
+  if(error){ console.error('[Desempeño] histórico:', error); cont.innerHTML = `<div class="d-glass d-vacio">No se pudo cargar el histórico.</div>`; return; }
+  cont.innerHTML = `
+    <div class="d-glass" style="padding:14px 18px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+      <div class="d-seg">
+        <button class="${DESEMP.puesto==='enfermeria'?'on':''}" onclick="desempCambiarPuestoHistorico('enfermeria')">🩹 Enfermería</button>
+        <button class="${DESEMP.puesto==='secretaria'?'on':''}" onclick="desempCambiarPuestoHistorico('secretaria')">💁 Secretaria</button>
+      </div>
+      <select class="d-select" onchange="desempCambiarColaboradorHistorico(this.value)">
+        ${delPuesto.map(c=>`<option value="${c.id}" ${c.id===DESEMP.colaboradorId?'selected':''}>${esc(c.nombre)}</option>`).join('')}
+      </select>
+    </div>
+    <div class="d-glass" style="padding:14px 18px;">
+      <h2 style="font-size:13.5px;font-weight:800;color:var(--d-gray-800);margin-bottom:10px;">📈 Histórico de ${esc(colaborador.nombre)}</h2>
+      ${data && data.length ? `
+      <table class="d-tabla">
+        <thead><tr><th>Periodo</th><th>Puntaje</th><th>Bono</th><th>Evaluado por</th></tr></thead>
+        <tbody>
+          ${data.map(e=>`<tr><td>${desempEtiquetaTrimestre(e.trimestre).split(' ')[0]} ${e.anio}</td><td>${Math.round(e.puntaje_ponderado)}%</td><td>${money(e.monto_bono)}</td><td>${esc(e.evaluado_por||'—')}</td></tr>`).join('')}
+        </tbody>
+      </table>` : `<div class="d-vacio">Aún no hay evaluaciones guardadas para esta persona.</div>`}
+    </div>
+  `;
+}
+function desempCambiarPuestoHistorico(p){ DESEMP.puesto = p; desempAsegurarColaboradorValido(); desempRenderHistorico(); }
+function desempCambiarColaboradorHistorico(id){ DESEMP.colaboradorId = Number(id); desempRenderHistorico(); }
+
+function desempAbrirParametros(){
+  if(!desempEsAdmin()){ toast('⚠ Solo administración puede editar parámetros'); return; }
+  DESEMP.paramPuesto = DESEMP.puesto;
+  document.querySelectorAll('.d-param-tabs button').forEach(b=>b.classList.toggle('on', b.dataset.v===DESEMP.paramPuesto));
+  document.getElementById('d-param-bono-input').value = DESEMP.bonoBase;
+  desempRenderCriteriosParam();
+  document.getElementById('d-param-overlay').style.display='flex';
+}
+function desempCerrarParametros(){ document.getElementById('d-param-overlay').style.display='none'; }
+function desempCambiarPuestoParam(p){
+  DESEMP.paramPuesto = p;
+  document.querySelectorAll('.d-param-tabs button').forEach(b=>b.classList.toggle('on', b.dataset.v===p));
+  desempRenderCriteriosParam();
+}
+function desempRenderCriteriosParam(){
+  const grupos = agruparCriteriosPorCategoria(DESEMP.criterios[DESEMP.paramPuesto]);
+  document.getElementById('d-param-criterios').innerHTML = grupos.map(g=>`
+    <div style="font-size:10.5px;font-weight:800;color:var(--d-gray-400);letter-spacing:.3px;margin:12px 0 2px;">${g.icono} ${esc(g.categoria.toUpperCase())}</div>
+    ${g.items.map(c=>`
+      <div class="d-param-row">
+        <div class="nom">${esc(c.nombre)}</div>
+        <input type="number" min="0" max="100" step="1" value="${c.peso}" data-id="${c.id}" oninput="desempActualizarSumaParam()">
+        <div class="pct">%</div>
+      </div>
+    `).join('')}
+  `).join('');
+  desempActualizarSumaParam();
+}
+function desempActualizarSumaParam(){
+  const inputs = [...document.querySelectorAll('#d-param-criterios input')];
+  const suma = inputs.reduce((acc,i)=>acc+(Number(i.value)||0),0);
+  const cont = document.getElementById('d-param-suma');
+  const ok = suma===100;
+  cont.className = 'd-param-suma ' + (ok?'ok':'bad');
+  cont.textContent = ok ? `✓ Suma de pesos: ${suma}% — correcto` : `⚠ Suma de pesos: ${suma}% — debe ser exactamente 100%`;
+  document.getElementById('d-param-btn-guardar').disabled = !ok;
+}
+async function desempGuardarParametros(){
+  const nuevoBono = Number(document.getElementById('d-param-bono-input').value);
+  if(!nuevoBono || nuevoBono<=0){ toast('⚠ Escribe un monto de bono válido'); return; }
+  const inputs = [...document.querySelectorAll('#d-param-criterios input')];
+  const suma = inputs.reduce((acc,i)=>acc+(Number(i.value)||0),0);
+  if(suma!==100){ toast('⚠ Los pesos deben sumar 100% antes de guardar'); return; }
+  const { error: errBono } = await sb.from('desempeno_bono_config').update({ monto_base: nuevoBono, actualizado_en: new Date().toISOString(), actualizado_por: currentUser.nombre }).eq('id',1);
+  if(errBono){ console.error('[Desempeño] guardar bono:', errBono); toast('⚠ No se pudo guardar el monto del bono'); return; }
+  const resultados = await Promise.all(inputs.map(i => sb.from('desempeno_criterios').update({ peso: Number(i.value) }).eq('id', Number(i.dataset.id))));
+  if(resultados.some(r=>r.error)){ console.error('[Desempeño] guardar pesos:', resultados.filter(r=>r.error)); toast('⚠ Se guardó el bono, pero algunos pesos fallaron'); }
+  DESEMP.bonoBase = nuevoBono;
+  await cargarCriteriosDesempeno();
+  desempCerrarParametros();
+  desempRenderEvaluar();
+  toast('✓ Parámetros actualizados');
+}
+
 // ── Menú lateral estilo Skin Fabric: riel de íconos (escritorio) y barra inferior con "Más" (celular) ──
 // Los botones reales de .main-tabs (ocultos) siguen mandando: ahí viven los permisos/bloqueos; esto solo redibuja.
 (function(){
   const CP_ORDEN = [
     ['agenda','📅','Agenda'], ['directorio','👥','Direct.'], ['historico','📁','Histór.'], ['cierre','📊','Cierre'], '|',
     ['gastos','💸','Gastos'], ['dashboard','📈','Dashb.'], ['referidos','📨','Referid.'], '|',
-    ['inventario','📦','Invent.'], ['prm','🎯','PRM'], ['nomina','💼','Nómina'], '|',
+    ['inventario','📦','Invent.'], ['prm','🎯','PRM'], ['nomina','💼','Nómina'], ['desempeno','🏆','Desemp.'], '|',
     ['faqs','❓','Ayuda']
   ];
   const CP_FAV = ['agenda','directorio','historico','cierre'];
