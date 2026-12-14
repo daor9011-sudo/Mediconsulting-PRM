@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2026-12-14-206">
+<meta name="app-version" content="2026-12-14-208">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -2454,7 +2454,7 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
 // Se cambia cada vez que se sube una versión nueva del archivo — es lo que
 // permite detectar cuándo hay una actualización disponible (ver más abajo,
 // revisarVersionNueva).
-const APP_VERSION = '2026-12-14-206';
+const APP_VERSION = '2026-12-14-208';
 // La etiqueta de versión va sin fondo: blanca mientras se ve el login (azul) y gris sobre el fondo claro de la app.
 function ajustarColorVersion(){
   const vf = document.getElementById('version-footer'), lg = document.getElementById('login-screen');
@@ -5412,6 +5412,7 @@ async function abrirPersonalModal(){
   personalEditandoId = null;
   resetFormularioPersonal();
   document.getElementById('personal-modal-overlay').classList.add('open');
+  await cargarAlertasCitaMismoDia();
   await renderListaPersonal();
 }
 function cerrarPersonalModal(){
@@ -5481,7 +5482,10 @@ async function renderListaPersonal(){
           <div style="font-size:10.5px;color:var(--gray-400);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.rol==='recepcion'?(p.es_admin?'Administrador':'Recepción'):'Dra./Dr.'} · ${esc(p.email||'sin correo registrado')}</div>
         </div>
       </div>
-      <div style="display:flex;gap:6px;flex-shrink:0;">
+      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+        ${p.rol==='doctora' ? `
+        <div onclick="toggleAlertaCitaMismoDia('${esc(p.nombre).replace(/'/g,"\\'")}')" title="${ALERTA_CITA_MISMO_DIA[p.nombre]?'Alerta de cita mismo día: ACTIVADA (clic para apagar) — feature de cobro':'Alerta de cita mismo día: apagada (clic para activar) — feature de cobro'}" style="display:flex;align-items:center;gap:4px;cursor:pointer;font-size:9.5px;font-weight:700;color:${ALERTA_CITA_MISMO_DIA[p.nombre]?'#0F6E56':'var(--gray-400)'};background:${ALERTA_CITA_MISMO_DIA[p.nombre]?'#EBF9F9':'var(--gray-50)'};border:1px solid ${ALERTA_CITA_MISMO_DIA[p.nombre]?'#A8E6E6':'var(--gray-200)'};padding:3px 8px;border-radius:99px;white-space:nowrap;">${ALERTA_CITA_MISMO_DIA[p.nombre]?'🔔 Alerta ON':'🔕 Alerta OFF'}</div>
+        ` : ''}
         <button class="btn btn-outline" style="font-size:10.5px;padding:5px 10px;" onclick="iniciarResetPasswordPersonal('${p.user_id}','${esc(p.nombre).replace(/'/g,"\\'")}')" title="Ponerle una contraseña temporal nueva">🔑</button>
         <button class="btn btn-outline" style="font-size:10.5px;padding:5px 10px;" onclick="iniciarEdicionPersonal('${p.user_id}')">Editar</button>
         <button class="btn btn-outline" style="font-size:10.5px;padding:5px 8px;color:var(--danger);border-color:#EDD49A;" onclick="iniciarEliminarPersonal('${p.user_id}','${esc(p.nombre).replace(/'/g,"\\'")}')" title="Eliminar esta cuenta para siempre">🗑</button>
@@ -7253,6 +7257,16 @@ async function guardarCitaFinal(datos){
     citas.push(nueva);
     citaGuardada = nueva;
     toast('✓ Cita agendada');
+    // Aviso push a la doctora cuando recepción le agenda una cita para HOY —
+    // para que se entere al momento aunque no tenga la Agenda abierta (ej.
+    // mientras está dando consulta). No aplica si la doctora se agenda ella
+    // misma (no tiene sentido notificarle algo que ella acaba de hacer), ni
+    // si "doctora" no es una cuenta real con push configurado (ej. Enfermería).
+    // Es un feature que Dani cobra aparte: solo se envía si Admin la activó
+    // explícitamente para esa doctora (tabla alertas_cita_mismo_dia).
+    if(sesionActual==='recepcion' && nueva.fecha===fechaLocalISO(new Date()) && DOCTORAS.includes(nueva.doctora) && ALERTA_CITA_MISMO_DIA[nueva.doctora]){
+      enviarNotificacionCitaMismoDia(nueva);
+    }
   }
   await guardarLocal(citaGuardada);
   cerrarModal();
@@ -9824,6 +9838,7 @@ const FIREBASE_VAPID_KEY = "BAB96_Fmwr3xQiQQiy6yKqJunFtIgt8inZYxqE5pN40GMH4b1vEk
 // URL de la función en Vercel que sí puede enviar el push de verdad
 // (nunca se envía directo desde el navegador, por seguridad).
 const NOTIFICAR_LLEGO_ENDPOINT = "/api/notificar-llego"; // ajusta si tu dominio es distinto
+const NOTIFICAR_CITA_MISMO_DIA_ENDPOINT = "/api/notificar-cita-mismo-dia"; // avisa a la doctora cuando recepción agenda una cita nueva para HOY
 
 let firebaseListo = false;
 // Genera un sonido corto tipo "ding-dong" para acompañar el aviso en
@@ -9957,6 +9972,49 @@ async function enviarNotificacionLlego(cita){
   }catch(e){ console.warn('No se pudo enviar la notificación de llegada:', e); }
 }
 
+// ═══════════════════════════════════════════
+// SWITCH POR DOCTORA — Dani va a cobrar esta alerta, así que queda apagada
+// por default y solo Admin puede prenderla/apagarla por doctora (tabla
+// alertas_cita_mismo_dia). Se consulta el caché local antes de enviar el push.
+// ═══════════════════════════════════════════
+let ALERTA_CITA_MISMO_DIA = {}; // { 'Dra. X': true/false }
+async function cargarAlertasCitaMismoDia(){
+  const { data, error } = await sb.from('alertas_cita_mismo_dia').select('doctora_nombre,habilitado');
+  if(error){ console.error('[Alertas] cargar:', error); ALERTA_CITA_MISMO_DIA = {}; return; }
+  ALERTA_CITA_MISMO_DIA = {};
+  (data||[]).forEach(r=>{ ALERTA_CITA_MISMO_DIA[r.doctora_nombre] = !!r.habilitado; });
+}
+async function toggleAlertaCitaMismoDia(nombre){
+  if(!currentUser.esAdmin){ toast('⚠ Solo administración puede activar esta alerta'); return; }
+  const nuevoValor = !ALERTA_CITA_MISMO_DIA[nombre];
+  const { error } = await sb.from('alertas_cita_mismo_dia').upsert({
+    doctora_nombre: nombre, habilitado: nuevoValor, actualizado_en: new Date().toISOString(), actualizado_por: currentUser.nombre
+  }, { onConflict:'doctora_nombre' });
+  if(error){ console.error('[Alertas] guardar:', error); toast('⚠ No se pudo guardar'); return; }
+  ALERTA_CITA_MISMO_DIA[nombre] = nuevoValor;
+  toast(nuevoValor ? `🔔 Alerta de cita mismo día activada para ${nombre}` : `🔕 Alerta de cita mismo día desactivada para ${nombre}`);
+  renderListaPersonal();
+}
+
+// Dispara el aviso cuando RECEPCIÓN agenda una cita NUEVA con fecha de HOY —
+// para que la doctora se entere al momento aunque no tenga la Agenda abierta
+// (ej. mientras está dando consulta y le acaban de meter una cita más al día).
+async function enviarNotificacionCitaMismoDia(cita){
+  if(!firebaseListo) return; // silencioso si aún no está configurado — no interrumpe el flujo normal
+  try{
+    const resp = await fetch(NOTIFICAR_CITA_MISMO_DIA_ENDPOINT, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({doctora: agendaDe(cita), paciente: cita.paciente, hora: cita.hora})
+    });
+    if(!resp.ok){
+      let detalle = '';
+      try{ detalle = (await resp.json()).error || ''; }catch(e2){}
+      console.warn('⚠ La notificación de cita del mismo día no se envió ('+resp.status+'): '+detalle);
+    }
+  }catch(e){ console.warn('No se pudo enviar la notificación de cita del mismo día:', e); }
+}
+
 // (Firebase se inicializa después del login, dentro de iniciarAppDespuesDeLogin)
 
 // Mide el ancho REAL que necesita la PRIMERA línea del texto más largo
@@ -10006,7 +10064,7 @@ async function iniciarAppDespuesDeLogin(){
   DOCTORAS = (perfilesDoctoras||[]).map(p=>p.nombre).sort((a,b)=>a.localeCompare(b,'es'));
   DOCTORAS.forEach(d=>COLOR_DOCTORA[d]=colorParaDoctora(d));
 
-  await Promise.all([ cargarCitas(), cargarHorarios(), cargarBloqueos(), cargarGestiones(), cargarCatalogoServicios(), cargarPagosEntreMedicos(), cargarCatalogoSociosB(), cargarGastosFijosCanopy(), cargarAportacionesSociosB() ]);
+  await Promise.all([ cargarCitas(), cargarHorarios(), cargarBloqueos(), cargarGestiones(), cargarCatalogoServicios(), cargarPagosEntreMedicos(), cargarCatalogoSociosB(), cargarGastosFijosCanopy(), cargarAportacionesSociosB(), cargarAlertasCitaMismoDia() ]);
   avisarPagosPendientesDeVer();
   setTimeout(avisarGoogleCalendarVencido, 1500);
   registrarAccesoApp();
