@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2026-12-14-211">
+<meta name="app-version" content="2026-12-14-212">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -2454,7 +2454,7 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
 // Se cambia cada vez que se sube una versión nueva del archivo — es lo que
 // permite detectar cuándo hay una actualización disponible (ver más abajo,
 // revisarVersionNueva).
-const APP_VERSION = '2026-12-14-211';
+const APP_VERSION = '2026-12-14-212';
 // La etiqueta de versión va sin fondo: blanca mientras se ve el login (azul) y gris sobre el fondo claro de la app.
 function ajustarColorVersion(){
   const vf = document.getElementById('version-footer'), lg = document.getElementById('login-screen');
@@ -7135,16 +7135,33 @@ function guardarCita(omitirAvisoPrestador){
   finalizarConReferido({fecha,hora,duracionMin,doctora,prestador,terminalPorServicio,quedoComoPrestador,nombreTutor,paciente,tel,email,servicio,precio,precioDesglose,descuentoPct,cortesia,requiereFactura,notas});
 }
 
+// Si ese paciente (por nombre) ya tiene alguna cita previa en el sistema,
+// regresa su procedencia/referido más reciente — los pacientes "viejos" ya
+// pasaron por la captura de referido en su primera visita, no hay que
+// volver a preguntar cada vez que se le agenda. null si es genuinamente nuevo.
+function procedenciaPreviaDePaciente(nombrePaciente){
+  const key = (nombrePaciente||'').trim().toLowerCase();
+  if(!key) return null;
+  const candidatas = citas.filter(c => c.paciente && c.paciente.trim().toLowerCase() === key)
+    .sort((a,b)=>(b.fecha+b.hora).localeCompare(a.fecha+a.hora));
+  if(!candidatas.length) return null;
+  return { procedenciaPaciente: candidatas[0].procedenciaPaciente||null, referidoPor: candidatas[0].referidoPor||null };
+}
+
 // Último paso antes de persistir. La procedencia del paciente es OBLIGATORIA
 // (pop-up que bloquea el guardado) SOLO cuando quien agenda una cita NUEVA es
-// RECEPCIÓN — es quien agenda a la mayoría de los pacientes nuevos. Cuando
-// agenda cualquier otro perfil (una doctora a sí misma, admin), la
-// procedencia es OPCIONAL: se captura con el CTA "Procedencia del paciente
-// (opcional)" del propio formulario (editarProcedenciaNuevaCita), y si no se
-// toca, se guarda en null — pedido explícito de Dani ("desactiva el pop up
-// de referido [para una dra], solo pon un CTA opcional"). Editar una cita YA
-// existente (recepción corrigiendo un folio de factura desde Histórico, una
-// doctora ajustando su consulta del día, etc.) NUNCA muestra el pop-up
+// RECEPCIÓN **y** el paciente es genuinamente nuevo (nunca antes tuvo una
+// cita) — pedido explícito de Dani: "el pop up solo déjalo para los
+// pacientes nuevos, los viejos ya tuvieron referidos". Si el paciente ya
+// existe, se reutiliza en silencio la procedencia/referido de su visita más
+// reciente, sin volver a preguntar. Cuando agenda cualquier otro perfil (una
+// doctora a sí misma, admin), la procedencia sigue siendo OPCIONAL: se
+// captura con el CTA "Procedencia del paciente (opcional)" del propio
+// formulario (editarProcedenciaNuevaCita), y si no se toca, se guarda en
+// null — pedido explícito de Dani ("desactiva el pop up de referido [para
+// una dra], solo pon un CTA opcional"). Editar una cita YA existente
+// (recepción corrigiendo un folio de factura desde Histórico, una doctora
+// ajustando su consulta del día, etc.) NUNCA muestra el pop-up
 // automáticamente — se conserva el referido que ya tuviera la cita; para
 // cambiarlo después existe el botón "✎ Editar" del modal
 // (editarProcedenciaDesdeModal).
@@ -7157,6 +7174,11 @@ function finalizarConReferido(datosBase){
   if(sesionActual!=='recepcion'){
     const opcional = _procedenciaOpcionalNueva || {};
     guardarCitaFinal({...datosBase, procedenciaPaciente: opcional.procedenciaPaciente||null, referidoPor: opcional.referidoPor||null});
+    return;
+  }
+  const previa = procedenciaPreviaDePaciente(datosBase.paciente);
+  if(previa){
+    guardarCitaFinal({...datosBase, ...previa});
     return;
   }
   abrirPopupReferido(datosBase.paciente, datosBase.fecha, datosBase.hora, (referidoInfo)=>{
