@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2026-12-14-212">
+<meta name="app-version" content="2026-12-18-214">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -2287,9 +2287,17 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
         <input type="checkbox" id="servicio-es-urgencia" onchange="document.getElementById('servicio-monto-prestador-wrap').style.display=this.checked?'':'none';" style="width:auto;flex-shrink:0;"> Es urgencia referida (tiene acuerdo de reparto si el prestador es distinto al dueño)
       </label>
       <div id="servicio-monto-prestador-wrap" style="display:none;margin-top:8px;">
-        <label>Monto fijo para el prestador ($)</label>
-        <input type="number" id="servicio-monto-prestador" min="0" step="0.01" placeholder="Ej. 3000">
-        <div style="font-size:10.5px;color:var(--gray-400);margin-top:3px;">El resto del cobro se queda para el dueño del paciente — es un monto fijo acordado, no un porcentaje del precio.</div>
+        <label>Tipo de reparto</label>
+        <div style="display:flex;gap:14px;margin:4px 0 8px;">
+          <label style="display:flex;align-items:center;gap:5px;font-weight:500;cursor:pointer;"><input type="radio" name="servicio-tipo-reparto" id="servicio-reparto-fijo" value="fijo" checked onchange="onCambioTipoReparto()" style="width:auto;"> Monto fijo</label>
+          <label style="display:flex;align-items:center;gap:5px;font-weight:500;cursor:pointer;"><input type="radio" name="servicio-tipo-reparto" id="servicio-reparto-pct" value="pct" onchange="onCambioTipoReparto()" style="width:auto;"> Porcentaje (50% del total)</label>
+        </div>
+        <div id="servicio-monto-fijo-wrap">
+          <label>Monto fijo para el prestador ($)</label>
+          <input type="number" id="servicio-monto-prestador" min="0" step="0.01" placeholder="Ej. 3000">
+          <div style="font-size:10.5px;color:var(--gray-400);margin-top:3px;">El resto del cobro se queda para el dueño del paciente — es un monto fijo acordado, no un porcentaje del precio.</div>
+        </div>
+        <div id="servicio-reparto-pct-nota" style="display:none;font-size:10.5px;color:var(--gray-400);margin-top:3px;">Se reparte 50% de TODO lo cobrado en la cita (igual que una consulta) para el prestador — útil cuando una urgencia referida incluye también días de hospitalización derivados de la misma visita.</div>
       </div>
     </div>
     <div class="form-group" id="servicio-activo-wrap" style="display:none;">
@@ -2454,7 +2462,7 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
 // Se cambia cada vez que se sube una versión nueva del archivo — es lo que
 // permite detectar cuándo hay una actualización disponible (ver más abajo,
 // revisarVersionNueva).
-const APP_VERSION = '2026-12-14-212';
+const APP_VERSION = '2026-12-18-214';
 // La etiqueta de versión va sin fondo: blanca mientras se ve el login (azul) y gris sobre el fondo claro de la app.
 function ajustarColorVersion(){
   const vf = document.getElementById('version-footer'), lg = document.getElementById('login-screen');
@@ -3591,7 +3599,7 @@ let CATALOGO_SERVICIOS = [];
 const CATEGORIAS_SERVICIO = ['Consultas','Servicios','Hospitalización','Cirugías o procedimientos','Derma','Otros'];
 
 async function cargarCatalogoServicios(){
-  const { data, error } = await sb.from('catalogo_servicios').select('id,categoria,nombre,precio,activo,terminal_preferida,es_vacuna,es_producto,es_prueba,es_urgencia_referida,monto_prestador_referido');
+  const { data, error } = await sb.from('catalogo_servicios').select('id,categoria,nombre,precio,activo,terminal_preferida,es_vacuna,es_producto,es_prueba,es_urgencia_referida,monto_prestador_referido,reparto_porcentual');
   if(error){ console.error('Error cargando catálogo de servicios:', error); CATALOGO_SERVICIOS = []; return; }
   CATALOGO_SERVICIOS = data||[];
 }
@@ -4514,6 +4522,13 @@ async function abrirServiciosModal(){
 function cerrarServiciosModal(){
   document.getElementById('servicios-modal-overlay').classList.remove('open');
 }
+// Alterna entre "monto fijo" y "porcentaje (50% del total)" dentro del bloque
+// de reparto para urgencias referidas — un servicio es uno u otro, nunca ambos.
+function onCambioTipoReparto(){
+  const esPct = document.getElementById('servicio-reparto-pct').checked;
+  document.getElementById('servicio-monto-fijo-wrap').style.display = esPct ? 'none' : '';
+  document.getElementById('servicio-reparto-pct-nota').style.display = esPct ? '' : 'none';
+}
 function resetFormularioServicio(){
   servicioEditandoId = null;
   document.getElementById('servicio-nombre').value = '';
@@ -4525,6 +4540,9 @@ function resetFormularioServicio(){
   document.getElementById('servicio-es-prueba').checked = false;
   document.getElementById('servicio-es-urgencia').checked = false;
   document.getElementById('servicio-monto-prestador').value = '';
+  document.getElementById('servicio-reparto-fijo').checked = true;
+  document.getElementById('servicio-reparto-pct').checked = false;
+  onCambioTipoReparto();
   document.getElementById('servicio-monto-prestador-wrap').style.display = 'none';
   document.getElementById('servicio-activo').checked = true;
   document.getElementById('servicio-error').textContent = '';
@@ -4578,7 +4596,7 @@ function renderListaServiciosAdmin(){
     <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--gray-100);gap:8px;">
       <div style="min-width:0;">
         <div style="font-size:12px;font-weight:700;color:var(--gray-800);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-          ${esc(s.nombre)} ${s.es_vacuna?'<span style="font-size:9.5px;font-weight:700;color:#1C8A8A;background:#EAF9F9;border:1px solid #9FDCDC;padding:1px 6px;border-radius:5px;margin-left:5px;">💉 VACUNA</span>':''}${s.es_producto?'<span style="font-size:9.5px;font-weight:700;color:#8A5A1C;background:#FDF6EC;border:1px solid #EDD49A;padding:1px 6px;border-radius:5px;margin-left:5px;">🧴 PRODUCTO</span>':''}${s.es_urgencia_referida?(Number(s.monto_prestador_referido)>0?`<span style="font-size:9.5px;font-weight:700;color:#1B5C9E;background:#EEF5FC;border:1px solid #BDD5F0;padding:1px 6px;border-radius:5px;margin-left:5px;">🚑 $${Number(s.monto_prestador_referido).toLocaleString('es-MX',{minimumFractionDigits:0})} al prestador</span>`:`<span style="font-size:9.5px;font-weight:700;color:var(--danger);background:#FDF6EC;border:1px solid #EDD49A;padding:1px 6px;border-radius:5px;margin-left:5px;">🚑 Falta definir monto</span>`):''}${s.activo===false?'<span style="font-size:9.5px;font-weight:700;color:var(--danger);background:#FDF6EC;border:1px solid #EDD49A;padding:1px 6px;border-radius:5px;margin-left:5px;">INACTIVO</span>':''}
+          ${esc(s.nombre)} ${s.es_vacuna?'<span style="font-size:9.5px;font-weight:700;color:#1C8A8A;background:#EAF9F9;border:1px solid #9FDCDC;padding:1px 6px;border-radius:5px;margin-left:5px;">💉 VACUNA</span>':''}${s.es_producto?'<span style="font-size:9.5px;font-weight:700;color:#8A5A1C;background:#FDF6EC;border:1px solid #EDD49A;padding:1px 6px;border-radius:5px;margin-left:5px;">🧴 PRODUCTO</span>':''}${s.es_urgencia_referida?(s.reparto_porcentual?`<span style="font-size:9.5px;font-weight:700;color:#1B5C9E;background:#EEF5FC;border:1px solid #BDD5F0;padding:1px 6px;border-radius:5px;margin-left:5px;">🚑 50% al prestador</span>`:(Number(s.monto_prestador_referido)>0?`<span style="font-size:9.5px;font-weight:700;color:#1B5C9E;background:#EEF5FC;border:1px solid #BDD5F0;padding:1px 6px;border-radius:5px;margin-left:5px;">🚑 $${Number(s.monto_prestador_referido).toLocaleString('es-MX',{minimumFractionDigits:0})} al prestador</span>`:`<span style="font-size:9.5px;font-weight:700;color:var(--danger);background:#FDF6EC;border:1px solid #EDD49A;padding:1px 6px;border-radius:5px;margin-left:5px;">🚑 Falta definir monto</span>`)):''}${s.activo===false?'<span style="font-size:9.5px;font-weight:700;color:var(--danger);background:#FDF6EC;border:1px solid #EDD49A;padding:1px 6px;border-radius:5px;margin-left:5px;">INACTIVO</span>':''}
         </div>
         <div style="font-size:10.5px;color:var(--gray-400);">$${Number(s.precio).toLocaleString('es-MX',{minimumFractionDigits:2})}${s.terminal_preferida?' · Terminal: '+(s.terminal_preferida==='doctora'?'del médico dueño':'Canopy Pediatrics'):''}</div>
       </div>
@@ -4600,6 +4618,9 @@ function iniciarEdicionServicio(id){
   document.getElementById('servicio-es-prueba').checked = !!s.es_prueba;
   document.getElementById('servicio-es-urgencia').checked = !!s.es_urgencia_referida;
   document.getElementById('servicio-monto-prestador').value = s.monto_prestador_referido ?? '';
+  document.getElementById('servicio-reparto-fijo').checked = !s.reparto_porcentual;
+  document.getElementById('servicio-reparto-pct').checked = !!s.reparto_porcentual;
+  onCambioTipoReparto();
   document.getElementById('servicio-monto-prestador-wrap').style.display = s.es_urgencia_referida ? '' : 'none';
   document.getElementById('servicio-activo').checked = s.activo!==false;
   document.getElementById('servicio-error').textContent = '';
@@ -4626,8 +4647,9 @@ async function crearServicioCatalogo(){
   const esProducto = document.getElementById('servicio-es-producto').checked;
   const esPrueba = document.getElementById('servicio-es-prueba').checked;
   const esUrgencia = document.getElementById('servicio-es-urgencia').checked;
-  const montoPrestador = esUrgencia ? (Number(document.getElementById('servicio-monto-prestador').value)||0) : null;
-  const { error } = await sb.from('catalogo_servicios').insert({ categoria, nombre, precio, terminal_preferida:terminalPreferida, es_vacuna:esVacuna, es_producto:esProducto, es_prueba:esPrueba, es_urgencia_referida:esUrgencia, monto_prestador_referido:montoPrestador, activo:true });
+  const repartoPct = esUrgencia && document.getElementById('servicio-reparto-pct').checked;
+  const montoPrestador = (esUrgencia && !repartoPct) ? (Number(document.getElementById('servicio-monto-prestador').value)||0) : null;
+  const { error } = await sb.from('catalogo_servicios').insert({ categoria, nombre, precio, terminal_preferida:terminalPreferida, es_vacuna:esVacuna, es_producto:esProducto, es_prueba:esPrueba, es_urgencia_referida:esUrgencia, monto_prestador_referido:montoPrestador, reparto_porcentual:repartoPct, activo:true });
   if(error){ elError.textContent = error.message; return; }
   toast('✓ Servicio agregado: '+nombre);
   resetFormularioServicio();
@@ -4650,8 +4672,9 @@ async function guardarEdicionServicioCatalogo(){
   const esProducto = document.getElementById('servicio-es-producto').checked;
   const esPrueba = document.getElementById('servicio-es-prueba').checked;
   const esUrgencia = document.getElementById('servicio-es-urgencia').checked;
-  const montoPrestador = esUrgencia ? (Number(document.getElementById('servicio-monto-prestador').value)||0) : null;
-  const { error } = await sb.from('catalogo_servicios').update({ nombre, categoria, precio, terminal_preferida:terminalPreferida, es_vacuna:esVacuna, es_producto:esProducto, es_prueba:esPrueba, es_urgencia_referida:esUrgencia, monto_prestador_referido:montoPrestador, activo }).eq('id', id);
+  const repartoPct = esUrgencia && document.getElementById('servicio-reparto-pct').checked;
+  const montoPrestador = (esUrgencia && !repartoPct) ? (Number(document.getElementById('servicio-monto-prestador').value)||0) : null;
+  const { error } = await sb.from('catalogo_servicios').update({ nombre, categoria, precio, terminal_preferida:terminalPreferida, es_vacuna:esVacuna, es_producto:esProducto, es_prueba:esPrueba, es_urgencia_referida:esUrgencia, monto_prestador_referido:montoPrestador, reparto_porcentual:repartoPct, activo }).eq('id', id);
   if(error){ elError.textContent = error.message; return; }
   toast('✓ Cambios guardados');
   resetFormularioServicio();
@@ -5897,7 +5920,7 @@ const BIT_ETIQUETAS = {
   numero_factura:'No. de factura', terminal_pago:'Terminal', terminal_pago_2:'Terminal (2)', terminal_por_servicio:'Terminal por servicio',
   transferencia_verificada:'Transferencia verificada', deleted:'En papelera', activo:'Activo', nombre:'Nombre', categoria:'Categoría',
   terminal_preferida:'Terminal preferida', es_vacuna:'Es vacuna', es_producto:'Es producto', es_urgencia_referida:'Es urgencia referida',
-  monto_prestador_referido:'Monto al prestador', rol:'Rol', es_admin:'Administrador', puede_servicios:'Puede editar servicios',
+  monto_prestador_referido:'Monto al prestador', reparto_porcentual:'Reparto 50% del total', rol:'Rol', es_admin:'Administrador', puede_servicios:'Puede editar servicios',
   todo_dia:'Todo el día', hora_inicio:'Hora de inicio', hora_fin:'Hora de fin', motivo:'Motivo', canal:'Canal', resultado:'Resultado',
   eliminada:'Eliminado', monto:'Monto', medio:'Medio', nota:'Nota', descripcion:'Descripción', facturacion:'Facturación'
 };
@@ -7446,8 +7469,9 @@ function htmlReferidos(lista){
       <div class="ref-l1"><span class="ref-hora">🕐 ${c.hora}</span><span class="ref-pac">${esc(c.paciente)}</span>${c.nombreTutor?`<span class="cita-tutor">tutor: ${esc(c.nombreTutor)}</span>`:''}</div>
       <div class="ref-serv">${esc(c.servicio)}</div>
       <div class="ref-l3">→ <strong>Referido a</strong> <span class="cita-doctora" style="background:${col}22;color:${col};border-color:${col}55;">${esc(agendaDe(c))}</span>
-        ${c.pagado?'<span style="font-size:10.5px;font-weight:700;color:var(--success);">✓ Pagado</span>':''}
-        <span class="ref-acc">${(!c.cancelada && !c.pagado && !c.noLlego)?`${btnProcesarPago(c, false)}`:''}
+        ${c.pagado && Number(c.saldoPendiente||0)<=0.005?'<span style="font-size:10.5px;font-weight:700;color:var(--success);">✓ Pagado</span>':''}
+        ${c.pagado && Number(c.saldoPendiente||0)>0.005?`<span style="font-size:10.5px;font-weight:700;color:#9A6010;background:#FDF6EC;border:1px solid #EDD49A;padding:2px 7px;border-radius:5px;cursor:pointer;" onclick="event.stopPropagation();abrirCobrarPendienteModal(${c.id})" title="Clic para registrar el cobro de este saldo pendiente">💰 Pago pdte. — $${Number(c.saldoPendiente).toLocaleString('es-MX',{minimumFractionDigits:2})}</span>`:''}
+        <span class="ref-acc">${(!c.cancelada && !c.noLlego && !c.pagado)?`${btnProcesarPago(c, false)}`:''}
         <button class="btn-sm btn-sm-edit" onclick="abrirModal(${c.id})">✎ Editar</button></span></div></div>`;
   }).join('');
 }
@@ -8368,10 +8392,18 @@ function esServicioHospitalizacion(nombre){
   const e = CATALOGO_SERVICIOS.find(s=>s.nombre===nombre);
   return !!e && e.categoria==='Hospitalización' && !!e.es_urgencia_referida;
 }
+// Urgencias referidas que en vez de monto fijo reparten 50% de TODO lo cobrado
+// en la cita (igual que una consulta) — p.ej. "Atencion Urgencias (día) L-V":
+// cubre también los días de hospitalización derivados de esa misma urgencia,
+// así que no tiene sentido prorratear solo la porción de ese renglón.
+function esServicioRepartoPorcentual(nombre){
+  const e = CATALOGO_SERVICIOS.find(s=>s.nombre===nombre);
+  return !!e && !!e.es_urgencia_referida && !!e.reparto_porcentual;
+}
 // De los servicios de la cita, cuáles entran en el reparto entre médicos
 // (Consultas u Hospitalización) — para mostrarlos en el detalle.
 function nombresLiquidablesCita(c){
-  return (c.servicio||'').split(' + ').map(x=>x.trim()).filter(n=>esServicioConsulta(n)||esServicioHospitalizacion(n));
+  return (c.servicio||'').split(' + ').map(x=>x.trim()).filter(n=>esServicioConsulta(n)||esServicioHospitalizacion(n)||esServicioRepartoPorcentual(n));
 }
 // Hospitalización/urgencias: no es una fracción del precio — es un monto fijo
 // en pesos acordado por servicio (catalogo_servicios.monto_prestador_referido),
@@ -8404,6 +8436,18 @@ function montoLiquidacionCita(c){
     return {monto: Math.round(baseConsulta*factorDcto*ratioCobrado*PORCENTAJE_PRESTADOR*100)/100, sinPago:false};
   }
 
+  if(nombres.some(esServicioRepartoPorcentual)){
+    // Urgencia referida con reparto porcentual: 50% de TODO lo cobrado en la
+    // cita (no solo esa línea), igual que Hospitalización fijo se reparte
+    // aunque la plataforma no tenga el cobro registrado todavía — solo se
+    // marca con un aviso, para no perder de vista la deuda mientras el pago
+    // se procesa por fuera o después.
+    const final = calcularMontoFinal(c.precio, c.descuentoPct, c.cortesia);
+    if(final<=0) return {monto:0, sinPago:false};
+    const monto = Math.round(final*PORCENTAJE_PRESTADOR*100)/100;
+    return {monto, sinPago: !c.pagado || Number(c.saldoPendiente||0)>0.005};
+  }
+
   if(nombres.some(esServicioHospitalizacion)){
     // Hospitalización/urgencias: monto fijo en pesos por servicio (no una
     // fracción del precio) — se suma el acuerdo de cada servicio de urgencia
@@ -8423,7 +8467,7 @@ function notaRepartoHistorico(c){
   if(!esReferida(c)) return '';
   const {monto, sinPago} = montoLiquidacionCita(c);
   if(!(monto>0)) return '';
-  const esPorcentajeConsulta = (c.servicio||'').split(' + ').some(n=>esServicioConsulta(n.trim()));
+  const esPorcentajeConsulta = (c.servicio||'').split(' + ').some(n=>esServicioConsulta(n.trim())||esServicioRepartoPorcentual(n.trim()));
   const montoTxt = '$'+monto.toLocaleString('es-MX',{minimumFractionDigits:2});
   const sufijo = esPorcentajeConsulta ? ' ('+Math.round(PORCENTAJE_PRESTADOR*100)+'%)' : '';
   const pendienteTxt = sinPago ? ' <span style="color:var(--warn);">· pendiente de cobro</span>' : '';
