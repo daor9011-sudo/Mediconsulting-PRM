@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2026-12-18-214">
+<meta name="app-version" content="2026-12-18-215">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -2462,7 +2462,7 @@ select:focus,input:focus{outline:none;border-color:var(--gold);}
 // Se cambia cada vez que se sube una versión nueva del archivo — es lo que
 // permite detectar cuándo hay una actualización disponible (ver más abajo,
 // revisarVersionNueva).
-const APP_VERSION = '2026-12-18-214';
+const APP_VERSION = '2026-12-18-215';
 // La etiqueta de versión va sin fondo: blanca mientras se ve el login (azul) y gris sobre el fondo claro de la app.
 function ajustarColorVersion(){
   const vf = document.getElementById('version-footer'), lg = document.getElementById('login-screen');
@@ -10656,6 +10656,15 @@ function htmlDashboard(){
         <div id="dash-vacunas-doc-col"><div class="chart-title"><span>Dosis por doctora</span></div><div class="gx-bars" id="dash-vacunas-por-doc"></div></div>
       </div>
     </div>
+    <div class="fin-sec" id="dash-pruebas">
+      <div class="prod-head"><div class="prod-title" style="font-size:13px">🧪 Productividad de pruebas</div><div class="prod-period" id="dash-pruebas-periodo">Últimos 30 días</div></div>
+      <div class="prod-sub" id="dash-pruebas-sub">Pruebas aplicadas, no solo el dinero que dejaron</div>
+      <div class="kpi-grid cols3" id="dash-pruebas-kpi" style="margin-bottom:12px;"></div>
+      <div class="fin-2col">
+        <div><div class="chart-title"><span>Ranking de pruebas</span></div><div class="gx-bars" id="dash-pruebas-ranking"></div></div>
+        <div id="dash-pruebas-doc-col"><div class="chart-title"><span>Pruebas por doctora</span></div><div class="gx-bars" id="dash-pruebas-por-doc"></div></div>
+      </div>
+    </div>
     <div class="fin-sec" id="dash-gasto">
       <div class="prod-head"><div class="prod-title" style="font-size:13px">💸 Gasto</div><div class="prod-period" id="dash-gasto-periodo">Últimos 30 días</div></div>
       <div class="prod-sub" id="dash-gasto-sub">Global y por doctora</div>
@@ -10954,6 +10963,7 @@ function dashRender(){
     }
   }
   renderVacunasProductividad(per, sc);
+  renderPruebasProductividad(per, sc);
   dashCharts(ROWS, GS, porFecha, fin, cats);
 }
 
@@ -10987,6 +10997,35 @@ function vacunasData(per, sc){
     if(huboVacuna) dias.add(c.fecha);
   });
   return {porVacuna, porDoc, totalDosis, totalIngreso, diasConDatos: dias.size};
+}
+
+// Mismo patrón que vacunasData(), pero para servicios marcados es_prueba en el
+// catálogo (rápidas, virales, de laboratorio, etc.) — aquí "dosis" es solo
+// "número de pruebas aplicadas" (siempre 1 por línea, no se prorratea por precio
+// como las vacunas, porque una prueba no se aplica en "dosis parciales").
+function pruebasData(per, sc){
+  const porPrueba = {}, porDoc = {}; let totalAplicadas = 0, totalIngreso = 0; const dias = new Set();
+  (typeof citas !== 'undefined' ? citas : []).forEach(c=>{
+    if(c.deleted || c.cancelada || c.cortesia || !c.pagado) return;
+    if(!enPer(c.fecha, per)) return;
+    if(sc !== null && c.doctora !== sc) return;
+    const desglose = c.precioDesglose;
+    if(!desglose || typeof desglose !== 'object') return;
+    let huboPrueba = false;
+    Object.entries(desglose).forEach(([nombre, monto])=>{
+      monto = Number(monto);
+      if(!(monto > 0)) return;
+      const cat = CATALOGO_SERVICIOS.find(s=>s.nombre===nombre);
+      if(!cat || !cat.es_prueba) return;
+      const pp = porPrueba[nombre] || (porPrueba[nombre] = {aplicadas:0, ingreso:0});
+      pp.aplicadas += 1; pp.ingreso += monto;
+      porDoc[c.doctora] = (porDoc[c.doctora]||0) + 1;
+      totalAplicadas += 1; totalIngreso += monto;
+      huboPrueba = true;
+    });
+    if(huboPrueba) dias.add(c.fecha);
+  });
+  return {porPrueba, porDoc, totalAplicadas, totalIngreso, diasConDatos: dias.size};
 }
 
 /* ============================================================
@@ -11714,6 +11753,34 @@ function renderVacunasProductividad(per, sc){
     const maxDoc = Math.max(...docsEntradas.map(e=>e[1]), 1);
     $id('dash-vacunas-por-doc').innerHTML = docsEntradas.length
       ? docsEntradas.map(([nombre,n])=>`<div class="gx-row"><span>${esc(nombre)}</span><div class="tr"><i style="width:${n/maxDoc*100}%;background:#7C5CBF;"></i></div><b>${n}</b></div>`).join('')
+      : '<div class="empty-note">Sin datos en este periodo.</div>';
+  }
+}
+function renderPruebasProductividad(per, sc){
+  if(!$id('dash-pruebas')) return;
+  const d = pruebasData(per, sc);
+  $id('dash-pruebas-periodo').textContent = per.texto;
+  $id('dash-pruebas-sub').textContent = sc===null ? 'Pruebas aplicadas por toda la clínica, no solo el dinero que dejaron' : 'Tus pruebas aplicadas, no solo el dinero que dejaron';
+  const entradas = Object.entries(d.porPrueba).sort((a,b)=>b[1].aplicadas-a[1].aplicadas);
+  const top = entradas[0];
+  const promedioDiario = d.diasConDatos ? (d.totalAplicadas/d.diasConDatos) : 0;
+  const kpiCard = (ico, lab, val, sub) => `<div class="kpi-card"><div class="ico">${ico}</div><div class="kpi-label">${lab}</div><div class="kpi-val">${val}</div>${sub?`<div class="kpi-label" style="margin-top:2px;font-weight:600;text-transform:none;">${sub}</div>`:''}</div>`;
+  $id('dash-pruebas-kpi').innerHTML =
+    kpiCard('🧪','Pruebas aplicadas', String(d.totalAplicadas), per.texto) +
+    kpiCard('🏆','Más aplicada', top ? esc(top[0]) : '—', top ? top[1].aplicadas+' pruebas' : '') +
+    kpiCard('💰','Ingreso por pruebas', money0(d.totalIngreso), promedioDiario ? promedioDiario.toFixed(1)+' /día' : '');
+  const maxAplicadas = Math.max(...entradas.map(e=>e[1].aplicadas), 1);
+  $id('dash-pruebas-ranking').innerHTML = entradas.length
+    ? entradas.map(([nombre,v])=>`<div class="gx-row"><span>${esc(nombre)}</span><div class="tr"><i style="width:${v.aplicadas/maxAplicadas*100}%;background:#7D3C98;"></i></div><b style="color:#7D3C98;">${v.aplicadas}</b><small>${money0(v.ingreso)}</small></div>`).join('')
+    : '<div class="empty-note">Sin pruebas aplicadas en este periodo.</div>';
+  const docCol = $id('dash-pruebas-doc-col');
+  if(sc !== null){ docCol.style.display = 'none'; }
+  else{
+    docCol.style.display = '';
+    const docsEntradas = Object.entries(d.porDoc).sort((a,b)=>b[1]-a[1]);
+    const maxDoc = Math.max(...docsEntradas.map(e=>e[1]), 1);
+    $id('dash-pruebas-por-doc').innerHTML = docsEntradas.length
+      ? docsEntradas.map(([nombre,n])=>`<div class="gx-row"><span>${esc(nombre)}</span><div class="tr"><i style="width:${n/maxDoc*100}%;background:#1B3A6B;"></i></div><b>${n}</b></div>`).join('')
       : '<div class="empty-note">Sin datos en este periodo.</div>';
   }
 }
